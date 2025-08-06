@@ -1,0 +1,294 @@
+<?php
+
+namespace App\Livewire;
+
+use Livewire\Component;
+use App\Models\User;
+use App\Models\Ingreso;
+use App\Models\Membresia;
+use App\Models\Configuracion;
+use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
+
+class RegistroKiosko extends Component
+{
+    public $documento = '';
+    public $mensaje = '';
+    public $tipo = '';
+    public $usuario = null;
+    public $membresia = null;
+
+    public function mount()
+    {
+        // Configurar Carbon en español
+        Carbon::setLocale('es');
+    }
+
+    protected $rules = [
+        'documento' => 'required|string|min:1',
+    ];
+
+    protected $messages = [
+        'documento.required' => 'Por favor ingresa tu número de documento.',
+        'documento.min' => 'El documento debe tener al menos 1 carácter.',
+    ];
+
+    /**
+     * Procesa un mensaje de configuración convirtiendo \n literales a saltos de línea reales
+     */
+    private function procesarMensaje($mensaje)
+    {
+        // Convertir \n literales a verdaderos saltos de línea
+        return str_replace('\\n', "\n", $mensaje);
+    }
+
+    public function registrarIngreso()
+    {
+        $this->validate();
+
+        // Buscar usuario por documento
+        $this->usuario = User::where('documento', $this->documento)
+            ->where('is_admin', false)
+            ->first();
+
+        if (!$this->usuario) {
+            $mensaje = Configuracion::obtener(
+                'kiosko_mensaje_usuario_no_encontrado',
+                'No se encontró un usuario registrado con el documento ingresado.\n\nPor favor verifica el número o contacta a recepción.'
+            );
+            $this->mensaje = $this->procesarMensaje($mensaje);
+            $this->tipo = 'error';
+            // Programar limpieza automática después de 5 segundos
+            $this->dispatch('auto-limpiar');
+            return;
+        }
+
+        // Verificar si ya registró ingreso hoy
+        $ingresoHoy = Ingreso::where('user_id', $this->usuario->id)
+            ->whereDate('fecha', today())
+            ->first();
+
+        if ($ingresoHoy) {
+            $this->mensaje = 'Ya registraste tu ingreso hoy a las ' . $ingresoHoy->hora->format('H:i') . '. ¡Buen entrenamiento!';
+            $this->tipo = 'warning';
+            // Programar limpieza automática después de 5 segundos
+            $this->dispatch('auto-limpiar');
+            return;
+        }
+
+        // Verificar membresía activa usando el estado dinámico
+        $this->membresia = $this->usuario->membresias()
+            ->with('tipoMembresia')
+            ->get()
+            ->filter(function ($membresia) {
+                return $membresia->estado_actual === 'activa';
+            })
+            ->sortByDesc('fecha_fin')
+            ->first();
+
+        // Si no encuentra activa, verificar si hay congelada para reactivar
+        if (!$this->membresia) {
+            $membresiaCongelada = $this->usuario->membresias()
+                ->with('tipoMembresia')
+                ->get()
+                ->filter(function ($membresia) {
+                    return $membresia->estado_actual === 'congelada';
+                })
+                ->sortByDesc('fecha_fin')
+                ->first();
+
+            if ($membresiaCongelada) {
+                // Reactivar automáticamente la membresía congelada
+                $membresiaCongelada->update(['fecha_congelacion' => null]);
+                $this->membresia = $membresiaCongelada;
+
+                // Procesar el ingreso normalmente después de reactivar
+                $this->procesarIngresoNormal();
+
+                // Mostrar mensaje personalizado de reactivación con información de membresía
+                $this->mostrarMensajeReactivacion();
+                return;
+            }
+        }
+
+        if (!$this->membresia) {
+            // Verificar si tiene membresía vencida
+            $membresiaVencida = $this->usuario->membresias()
+                ->with('tipoMembresia')
+                ->get()
+                ->filter(function ($membresia) {
+                    return $membresia->estado_actual === 'vencida';
+                })
+                ->sortByDesc('fecha_fin')
+                ->first();
+
+            if ($membresiaVencida) {
+                $mensaje = Configuracion::obtener(
+                    'kiosko_mensaje_membresia_vencida',
+                    'Tu membresía venció el {fecha}.\n\nPor favor renueva tu membresía en recepción para continuar disfrutando nuestros servicios.'
+                );
+                $mensaje = str_replace('{fecha}', $membresiaVencida->fecha_fin->format('d/m/Y'), $mensaje);
+            } else {
+                $mensaje = Configuracion::obtener(
+                    'kiosko_mensaje_sin_membresia',
+                    'No tienes una membresía activa.\n\nPor favor acércate a recepción para adquirir tu membresía.'
+                );
+            }
+
+            $this->mensaje = $this->procesarMensaje($mensaje);
+            $this->tipo = 'error';
+            // Programar limpieza automática después de 5 segundos
+            $this->dispatch('auto-limpiar');
+            return;
+        }
+
+        // Procesar ingreso normal
+        $this->procesarIngresoNormal();
+    }
+
+    /**
+     * Procesa el ingreso normal (verificación de aforo y registro)
+     */
+    private function procesarIngresoNormal()
+    {
+
+        // Verificar aforo máximo
+        $aforoActual = Ingreso::aforoActual();
+        $aforoMaximo = Configuracion::obtener('aforo_maximo', 50);
+
+        if ($aforoActual >= $aforoMaximo) {
+            $this->mensaje = "Aforo completo ({$aforoActual}/{$aforoMaximo}). Intenta más tarde.";
+            $this->tipo = 'error';
+            // Programar limpieza automática después de 5 segundos
+            $this->dispatch('auto-limpiar');
+            return;
+        }
+
+        // Procesar según tipo de membresía
+        DB::transaction(function () {
+            // Registrar ingreso
+            Ingreso::create([
+                'user_id' => $this->usuario->id,
+                'fecha' => today(),
+                'hora' => now(),
+            ]);
+
+            // Si es tiquetera, descontar un uso
+            if (str_contains(strtolower($this->membresia->tipoMembresia->nombre), 'tiquetera')) {
+                $this->procesarTiquetera();
+            }
+        });
+
+        // Mostrar mensaje de bienvenida solo si no hay mensaje previo
+        if (empty($this->mensaje)) {
+            $this->mostrarMensajeBienvenida();
+        }
+
+        // Programar limpieza automática después de 5 segundos
+        $this->dispatch('auto-limpiar');
+    }
+
+    private function procesarTiquetera()
+    {
+        // Para tiqueteras, necesitamos llevar un control de usos restantes
+        // Vamos a usar un campo en la membresía para esto
+        $usosRestantes = $this->membresia->usos_restantes ?? 10; // Por defecto 10 usos
+
+        if ($usosRestantes > 0) {
+            $this->membresia->update([
+                'usos_restantes' => $usosRestantes - 1
+            ]);
+
+            // Si se agotaron los usos, marcar como vencida
+            if ($usosRestantes - 1 <= 0) {
+                $this->membresia->update(['estado' => 'vencida']);
+            }
+        }
+    }
+
+    private function mostrarMensajeBienvenida()
+    {
+        $tipoMembresia = $this->membresia->tipoMembresia;
+        $estiquetera = str_contains(strtolower($tipoMembresia->nombre), 'tiquetera');
+
+        // Obtener plantilla de mensaje de bienvenida
+        $plantillaBienvenida = Configuracion::obtener(
+            'kiosko_mensaje_bienvenida',
+            '¡Hola {nombre}!\n\nBienvenido al Club Velocce\nDisfruta tu entrenamiento'
+        );
+
+        // Construir información de la membresía
+        $infoMembresia = '';
+        if ($estiquetera) {
+            $usosRestantes = $this->membresia->usos_restantes ?? 0;
+            $infoMembresia = "\n\nMembresía: {$tipoMembresia->nombre}\n";
+            $infoMembresia .= "Ingresos restantes: {$usosRestantes}\n";
+            $infoMembresia .= "Vence el: {$this->membresia->fecha_fin->format('d/m/Y')}";
+        } else {
+            $diasRestantes = now()->diffInDays($this->membresia->fecha_fin, false);
+            $estadoDias = $diasRestantes >= 0 ? $diasRestantes : 'Vencida';
+            $infoMembresia = "\n\nMembresía: {$tipoMembresia->nombre}\n";
+            $infoMembresia .= "Días restantes: {$estadoDias}\n";
+            $infoMembresia .= "Vence el: {$this->membresia->fecha_fin->format('d/m/Y')}";
+        }
+
+        // Reemplazar variables en la plantilla
+        $mensaje = str_replace('{nombre}', $this->usuario->nombre, $plantillaBienvenida);
+        $mensaje .= $infoMembresia;
+
+        $this->mensaje = $this->procesarMensaje($mensaje);
+        $this->tipo = 'success';
+    }
+
+    private function mostrarMensajeReactivacion()
+    {
+        $tipoMembresia = $this->membresia->tipoMembresia;
+        $estiquetera = str_contains(strtolower($tipoMembresia->nombre), 'tiquetera');
+
+        // Obtener plantilla de mensaje de reactivación desde configuraciones
+        $mensajeReactivacion = Configuracion::obtener(
+            'kiosko_mensaje_membresia_reactivada',
+            '¡Tu membresía ha sido reactivada automáticamente!\n\n¡Hola {nombre}!\nBienvenido de vuelta al Club Velocce'
+        );
+
+        // Construir información de la membresía
+        $infoMembresia = '';
+        if ($estiquetera) {
+            $usosRestantes = $this->membresia->usos_restantes ?? 0;
+            $infoMembresia = "\n\nMembresía: {$tipoMembresia->nombre}\n";
+            $infoMembresia .= "Ingresos restantes: {$usosRestantes}\n";
+            $infoMembresia .= "Vence el: {$this->membresia->fecha_fin->format('d/m/Y')}";
+        } else {
+            $diasRestantes = now()->diffInDays($this->membresia->fecha_fin, false);
+            $estadoDias = $diasRestantes >= 0 ? $diasRestantes : 'Vencida';
+            $infoMembresia = "\n\nMembresía: {$tipoMembresia->nombre}\n";
+            $infoMembresia .= "Días restantes: {$estadoDias}\n";
+            $infoMembresia .= "Vence el: {$this->membresia->fecha_fin->format('d/m/Y')}";
+        }
+
+        // Reemplazar variables en la plantilla y agregar información de membresía
+        $mensaje = str_replace('{nombre}', $this->usuario->nombre, $mensajeReactivacion);
+        $mensaje .= $infoMembresia;
+
+        $this->mensaje = $this->procesarMensaje($mensaje);
+        $this->tipo = 'success';
+    }
+
+    public function limpiarMensaje()
+    {
+        // Limpiar todo
+        $this->reset(['mensaje', 'tipo', 'documento']);
+
+        // También limpiar variables internas
+        $this->usuario = null;
+        $this->membresia = null;
+
+        // Disparar evento para limpiar la vista
+        $this->dispatch('documento-limpiado');
+    }
+
+    public function render()
+    {
+        return view('livewire.registro-kiosko');
+    }
+}

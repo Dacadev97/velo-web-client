@@ -1,0 +1,64 @@
+/* Colores corporativos para Club Velocce */
+:root {
+    --corporate-primary: #0889ff;
+    --corporate-primary-dark: #0677e0;
+    --corporate-primary-darker: #0565c4;
+    --corporate-primary-light: rgba(8, 137, 255, 0.1);
+    --corporate-primary-border: rgba(8, 137, 255, 0.3);
+}
+
+/* Aplicar color corporativo a elementos primarios */
+.btn-primary,
+.fi-btn-primary,
+[data-panel] .fi-btn--color-primary {
+    background-color: var(--corporate-primary) !important;
+    border-color: var(--corporate-primary) !important;
+}
+
+.btn-primary:hover,
+.fi-btn-primary:hover,
+[data-panel] .fi-btn--color-primary:hover {
+    background-color: var(--corporate-primary-dark) !important;
+    border-color: var(--corporate-primary-dark) !important;
+}
+
+/* Enlaces primarios */
+.text-primary,
+.fi-link--color-primary {
+    color: var(--corporate-primary) !important;
+}
+
+/* Badges y etiquetas primarias */
+.fi-badge--color-primary {
+    background-color: var(--corporate-primary-light) !important;
+    color: var(--corporate-primary) !important;
+}
+
+/* Elementos de focus */
+.focus\:ring-primary:focus {
+    --tw-ring-color: var(--corporate-primary) !important;
+}
+
+/* Bordes primarios */
+.border-primary {
+    border-color: var(--corporate-primary) !important;
+}
+
+/* Elementos específicos del kiosco */
+.kiosko-gradient {
+    background: linear-gradient(to bottom right, rgb(30 58 138), var(--corporate-primary), rgb(67 56 202));
+}
+
+/* Overrides específicos para Filament */
+[data-panel] .fi-topbar {
+    border-bottom-color: var(--corporate-primary-border);
+}
+
+[data-panel] .fi-sidebar-nav-item--active {
+    background-color: var(--corporate-primary-light);
+    border-color: var(--corporate-primary);
+}
+
+[data-panel] .fi-sidebar-nav-item--active .fi-sidebar-nav-item-label {
+    color: var(--corporate-primary);
+}

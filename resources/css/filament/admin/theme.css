@@ -1,0 +1,37 @@
+@import '/node_modules/filament/theme.css';
+@import '/resources/css/corporate-colors.css';
+
+/* Logo personalizado para el panel admin */
+[data-panel="admin"] .fi-logo {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+[data-panel="admin"] .fi-logo::before {
+    content: '';
+    display: inline-block;
+    width: 32px;
+    height: 32px;
+    background-image: url('/images/logo.png');
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+}
+
+[data-panel="admin"] .fi-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+[data-panel="admin"] .fi-brand::before {
+    content: '';
+    display: inline-block;
+    width: 32px;
+    height: 32px;
+    background-image: url('/images/logo.png');
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+}
