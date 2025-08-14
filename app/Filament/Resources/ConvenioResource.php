@@ -50,9 +50,27 @@ class ConvenioResource extends Resource
                             ->default(true),
                     ])->columns(2),
 
-                Forms\Components\Section::make('Descripción')
+                Forms\Components\Section::make('Vigencia')
+                    ->schema([
+                        Forms\Components\DatePicker::make('vigencia_inicio')
+                            ->label('Fecha de inicio')
+                            ->required()
+                            ->default(now())
+                            ->native(false),
+                        Forms\Components\DatePicker::make('vigencia_fin')
+                            ->label('Fecha de fin')
+                            ->required()
+                            ->after('vigencia_inicio')
+                            ->native(false),
+                    ])->columns(2),
+
+                Forms\Components\Section::make('Descripción y Condiciones')
                     ->schema([
                         Forms\Components\Textarea::make('descripcion')
+                            ->label('Descripción')
+                            ->rows(3),
+                        Forms\Components\Textarea::make('condiciones')
+                            ->label('Condiciones')
                             ->rows(3),
                     ]),
             ]);
@@ -71,6 +89,14 @@ class ConvenioResource extends Resource
                 Tables\Columns\TextColumn::make('descuento')
                     ->suffix('%')
                     ->sortable(),
+                Tables\Columns\TextColumn::make('vigencia_inicio')
+                    ->label('Inicio')
+                    ->date()
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('vigencia_fin')
+                    ->label('Fin')
+                    ->date()
+                    ->sortable(),
                 Tables\Columns\IconColumn::make('activo')
                     ->boolean(),
                 Tables\Columns\TextColumn::make('created_at')
@@ -81,6 +107,9 @@ class ConvenioResource extends Resource
             ])
             ->filters([
                 Tables\Filters\TernaryFilter::make('activo'),
+                Tables\Filters\Filter::make('vigente')
+                    ->label('Solo vigentes')
+                    ->query(fn(Builder $query): Builder => $query->activos()),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),

@@ -16,6 +16,7 @@ use Filament\Tables\Table;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Database\Eloquent\Collection;
 use Carbon\Carbon;
 
 class MembresiaResource extends Resource
@@ -391,19 +392,6 @@ class MembresiaResource extends Resource
                                 ->danger()
                                 ->send();
                         }
-                    })
-                    ->extraAttributes(function (Membresia $record) {
-                        return [
-                            'x-on:click' => "
-                                \$event.preventDefault();
-                                \$dispatch('open-modal', {
-                                    title: 'Congelar Membresía',
-                                    message: '¿Estás seguro de que deseas congelar la membresía de {$record->usuario->nombre}?',
-                                    action: 'congelar',
-                                    recordId: {$record->id}
-                                });
-                            "
-                        ];
                     }),
                 Tables\Actions\Action::make('descongelar')
                     ->label('Descongelar')
@@ -419,24 +407,31 @@ class MembresiaResource extends Resource
                             ->body("La membresía de {$record->usuario->nombre} ha sido descongelada. Se extendió {$diasCongelada} días.")
                             ->success()
                             ->send();
-                    })
-                    ->extraAttributes(function (Membresia $record) {
-                        return [
-                            'x-on:click' => "
-                                \$event.preventDefault();
-                                \$dispatch('open-modal', {
-                                    title: 'Descongelar Membresía',
-                                    message: '¿Estás seguro de que deseas descongelar la membresía de {$record->usuario->nombre}? Se extenderá la fecha de vencimiento por los días que estuvo congelada.',
-                                    action: 'descongelar',
-                                    recordId: {$record->id}
-                                });
-                            "
-                        ];
                     }),
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                    Tables\Actions\DeleteBulkAction::make()
+                        ->deselectRecordsAfterCompletion()
+                        ->before(function ($action, $records) {
+                            $activasCount = $records->where('estado_actual', 'activa')->count();
+                            if ($activasCount > 0) {
+                                Notification::make()
+                                    ->title('No se pueden eliminar membresías activas')
+                                    ->body("Hay {$activasCount} membresía(s) activa(s) seleccionada(s). Solo se pueden eliminar membresías vencidas o inactivas.")
+                                    ->danger()
+                                    ->send();
+                                
+                                $action->halt();
+                            }
+                        })
+                        ->after(function () {
+                            Notification::make()
+                                ->title('Membresías eliminadas')
+                                ->body('Las membresías seleccionadas han sido eliminadas correctamente.')
+                                ->success()
+                                ->send();
+                        }),
                 ]),
             ])
             ->emptyStateActions([
@@ -447,7 +442,6 @@ class MembresiaResource extends Resource
             ->emptyStateDescription('Crea la primera membresía para comenzar a gestionar a los miembros del club.')
             ->emptyStateIcon('heroicon-o-identification')
             ->defaultSort('fecha_fin', 'desc')
-            ->poll('1s') // Actualiza la tabla cada segundo para mayor responsividad
             ->striped(); // Añadir estilo zebra para mejor visualización
     }
 

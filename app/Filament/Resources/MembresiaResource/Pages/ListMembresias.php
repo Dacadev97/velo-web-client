@@ -18,8 +18,9 @@ class ListMembresias extends ListRecords
         ];
     }
 
-    public function getFooter(): ?View
-    {
-        return view('filament.resources.membresia.modal-confirmacion');
-    }
+    // Comentado para evitar conflictos con modal personalizado
+    // public function getFooter(): ?View
+    // {
+    //     return view('filament.resources.membresia.modal-confirmacion');
+    // }
 }
