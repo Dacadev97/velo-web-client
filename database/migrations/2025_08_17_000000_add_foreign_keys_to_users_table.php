@@ -13,8 +13,8 @@ return new class extends Migration
     {
         Schema::table('users', function (Blueprint $table) {
             // Agregar foreign keys después de que las tablas existan
-            $table->foreignId('grupo_familiar_id')->nullable()->constrained('grupo_familiars')->onDelete('set null');
-            $table->foreignId('convenio_id')->nullable()->constrained('convenios')->onDelete('set null');
+            $table->foreign('grupo_familiar_id')->references('id')->on('grupo_familiars')->onDelete('set null');
+            $table->foreign('convenio_id')->references('id')->on('convenios')->onDelete('set null');
         });
     }
 
