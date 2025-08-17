@@ -22,8 +22,8 @@ return new class extends Migration
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->boolean('is_admin')->default(false);
-            $table->foreignId('grupo_familiar_id')->nullable()->constrained('grupo_familiars')->onDelete('set null');
-            $table->foreignId('convenio_id')->nullable()->constrained('convenios')->onDelete('set null');
+            $table->unsignedBigInteger('grupo_familiar_id')->nullable();
+            $table->unsignedBigInteger('convenio_id')->nullable();
             $table->rememberToken();
             $table->timestamps();
         });
