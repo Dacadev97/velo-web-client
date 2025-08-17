@@ -64,6 +64,9 @@
 <body>
     <livewire:registro-kiosko />
     
+    <!-- Footer personalizado -->
+    <x-custom-footer />
+    
     @livewireScripts
     @filamentScripts
 </body>

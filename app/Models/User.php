@@ -27,6 +27,9 @@ class User extends Authenticatable implements FilamentUser
         'telefono',
         'direccion',
         'email',
+        'tipo_sangre',
+        'contacto_emergencia',
+        'telefono_emergencia',
         'password',
         'is_admin',
         'grupo_familiar_id',
@@ -64,6 +67,30 @@ class User extends Authenticatable implements FilamentUser
             if (!$user->is_admin && !empty($user->telefono)) {
                 event(new UsuarioCreado($user));
             }
+
+            // Crear valoración física automáticamente para todos los usuarios
+            $edad = $user->fecha_nacimiento ? \Carbon\Carbon::parse($user->fecha_nacimiento)->age : null;
+
+            \App\Models\ValoracionFisica::create([
+                'user_id' => $user->id,
+                'fecha' => now(),
+                'cc' => $user->documento ?? null,
+                'edad' => $edad,
+                'telefono' => $user->telefono ?? null,
+                'direccion' => $user->direccion ?? null,
+                'tipo_sangre' => $user->tipo_sangre ?? null,
+                'contacto_emergencia' => $user->contacto_emergencia ?? null,
+                'telefono_emergencia' => $user->telefono_emergencia ?? null,
+                'peso' => 0,
+                'talla' => 0,
+                'imc' => 0,
+                'observaciones' => 'Valoración inicial creada automáticamente al registrar usuario'
+            ]);
+        });
+
+        static::deleting(function ($user) {
+            // Eliminar todas las valoraciones físicas del usuario
+            $user->valoracionesFisicas()->delete();
         });
     }
 
@@ -118,6 +145,11 @@ class User extends Authenticatable implements FilamentUser
     public function ingresos()
     {
         return $this->hasMany(Ingreso::class);
+    }
+
+    public function valoracionesFisicas()
+    {
+        return $this->hasMany(ValoracionFisica::class);
     }
 
     public function gruposFamiliaresPrincipales()

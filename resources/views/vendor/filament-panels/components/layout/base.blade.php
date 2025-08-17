@@ -116,6 +116,9 @@
 
         {{ \Filament\Support\Facades\FilamentView::renderHook('panels::scripts.after') }}
 
+        <!-- Footer personalizado -->
+        <x-custom-footer />
+
         {{ \Filament\Support\Facades\FilamentView::renderHook('panels::body.end') }}
     </body>
 </html>

@@ -1,5 +1,5 @@
 <div>
-    <div class="min-h-screen h-screen bg-gradient-to-br from-blue-900 via-[#0889ff] to-indigo-900 relative overflow-hidden flex flex-col">
+    <div class="min-h-screen h-screen bg-gradient-to-br from-blue-900 via-[#0889ff] to-indigo-900 relative overflow-hidden flex flex-col pb-16">
         <!-- Elementos decorativos de fondo -->
         <div class="absolute inset-0 bg-black bg-opacity-20"></div>
         <div class="absolute top-0 left-0 w-full h-full pointer-events-none">

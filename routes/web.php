@@ -17,6 +17,16 @@ Route::get('/', function () {
     return view('welcome');
 });
 
+// Ruta para el reporte de valoraciones físicas
+Route::get('/admin/users/{user}/reporte-valoraciones', [\App\Http\Controllers\ReporteValoracionesController::class, 'show'])
+    ->name('filament.admin.resources.users.reporte-valoraciones')
+    ->middleware(['auth']);
+
+// Ruta para exportar el reporte a PDF
+Route::get('/admin/users/{user}/reporte-valoraciones-pdf', [\App\Http\Controllers\ReporteValoracionesController::class, 'pdf'])
+    ->name('filament.admin.resources.users.reporte-valoraciones-pdf')
+    ->middleware(['auth']);
+
 // Política de Privacidad para WhatsApp Business
 Route::get('/politica-privacidad', function () {
     return view('politica-privacidad');
