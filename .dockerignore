@@ -1,0 +1,65 @@
+# Dependencias de desarrollo
+node_modules
+npm-debug.log
+yarn-error.log
+
+# Archivos de configuración local
+.env
+.env.local
+.env.production.local
+.env.test.local
+
+# Logs
+*.log
+logs
+
+# Directorios de caché
+.cache
+.parcel-cache
+.next
+.nuxt
+dist
+
+# Archivos de sistema
+.DS_Store
+Thumbs.db
+
+# Archivos de IDE
+.vscode
+.idea
+*.swp
+*.swo
+*~
+
+# Archivos de Git
+.git
+.gitignore
+
+# Archivos de Docker
+Dockerfile*
+docker-compose*
+.dockerignore
+
+# Archivos de documentación
+README.md
+DEPLOYMENT.md
+*.md
+
+# Archivos de pruebas
+tests
+phpunit.xml
+.phpunit.result.cache
+
+# Archivos de backup
+*.sql
+*.bak
+*.backup
+
+# Archivos temporales
+tmp
+temp
+*.tmp
+
+# Archivos de configuración de desarrollo
+docker-compose.override.yml
+docker-compose.dev.yml
