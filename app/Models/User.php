@@ -32,6 +32,7 @@ class User extends Authenticatable implements FilamentUser
         'telefono_emergencia',
         'password',
         'is_admin',
+        'tipo_usuario',
         'grupo_familiar_id',
         'convenio_id',
     ];
@@ -61,6 +62,13 @@ class User extends Authenticatable implements FilamentUser
     protected static function boot()
     {
         parent::boot();
+
+        static::creating(function ($user) {
+            // Establecer tipo_usuario basado en is_admin
+            if (!isset($user->tipo_usuario)) {
+                $user->tipo_usuario = $user->is_admin ? 'administrador' : 'cliente';
+            }
+        });
 
         static::created(function ($user) {
             // Solo enviar bienvenida si no es admin y tiene teléfono

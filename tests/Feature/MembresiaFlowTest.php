@@ -284,18 +284,15 @@ class MembresiaFlowTest extends TestCase
 
         $ingreso = Ingreso::create([
             'user_id' => $this->user->id,
-            'fecha_hora_ingreso' => now(),
-            'tipo_ingreso' => 'normal',
-            'observaciones' => 'Ingreso de prueba',
+            'fecha' => now()->toDateString(),
+            'hora' => now()->toTimeString(),
         ]);
 
         $this->assertDatabaseHas('ingresos', [
             'user_id' => $this->user->id,
-            'tipo_ingreso' => 'normal',
         ]);
 
         $this->assertEquals($this->user->id, $ingreso->user_id);
-        $this->assertEquals('normal', $ingreso->tipo_ingreso);
     }
 
     /** @test */
@@ -395,8 +392,8 @@ class MembresiaFlowTest extends TestCase
         for ($i = 0; $i < 3; $i++) {
             Ingreso::create([
                 'user_id' => $this->user->id,
-                'fecha_hora_ingreso' => now()->subDays($i),
-                'tipo_ingreso' => 'normal',
+                'fecha' => now()->subDays($i)->toDateString(),
+                'hora' => now()->subDays($i)->toTimeString(),
             ]);
         }
 

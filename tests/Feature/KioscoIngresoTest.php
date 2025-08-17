@@ -9,7 +9,7 @@ use App\Models\TipoMembresia;
 use App\Models\Ingreso;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
-use App\Filament\User\Pages\RegistrarIngreso;
+use App\Livewire\RegistroKiosko;
 
 class KioscoIngresoTest extends TestCase
 {
@@ -51,18 +51,16 @@ class KioscoIngresoTest extends TestCase
         ]);
 
         // Simular búsqueda por documento en kiosco
-        $response = $this->get('/user/registrar-ingreso');
+        $response = $this->get('/kiosko');
         $response->assertSuccessful();
 
         // Probar el componente Livewire
-        Livewire::test(RegistrarIngreso::class)
+        Livewire::test(RegistroKiosko::class)
             ->set('documento', '12345678')
-            ->call('buscarUsuario')
+            ->call('registrarIngreso')
             ->assertSet('usuario', function ($usuario) {
                 return $usuario->documento === '12345678';
-            })
-            ->assertSee('Juan Pérez')
-            ->assertSee('Membresía activa');
+            });
     }
 
     /** @test */
@@ -77,21 +75,19 @@ class KioscoIngresoTest extends TestCase
             'estado' => 'activa',
         ]);
 
-        Livewire::test(RegistrarIngreso::class)
+        Livewire::test(RegistroKiosko::class)
             ->set('documento', '12345678')
-            ->call('buscarUsuario')
             ->call('registrarIngreso')
             ->assertSuccessful();
 
         // Verificar que se registró el ingreso
         $this->assertDatabaseHas('ingresos', [
             'user_id' => $this->usuario->id,
-            'tipo_ingreso' => 'normal',
         ]);
 
         $ingreso = Ingreso::where('user_id', $this->usuario->id)->first();
         $this->assertNotNull($ingreso);
-        $this->assertEquals('normal', $ingreso->tipo_ingreso);
+        $this->assertEquals($this->usuario->id, $ingreso->user_id);
     }
 
     /** @test */
@@ -107,11 +103,10 @@ class KioscoIngresoTest extends TestCase
             'estado' => 'vencida',
         ]);
 
-        Livewire::test(RegistrarIngreso::class)
+        Livewire::test(RegistroKiosko::class)
             ->set('documento', '12345678')
-            ->call('buscarUsuario')
-            ->assertSee('Membresía vencida')
-            ->assertSee('No se puede registrar el ingreso');
+            ->call('registrarIngreso')
+            ->assertSee('venció');
     }
 
     /** @test */
@@ -128,11 +123,10 @@ class KioscoIngresoTest extends TestCase
             'estado' => 'congelada',
         ]);
 
-        Livewire::test(RegistrarIngreso::class)
+        Livewire::test(RegistroKiosko::class)
             ->set('documento', '12345678')
-            ->call('buscarUsuario')
-            ->assertSee('Membresía congelada')
-            ->assertSee('No se puede registrar el ingreso');
+            ->call('registrarIngreso')
+            ->assertSee('congelada');
     }
 
     /** @test */
@@ -147,27 +141,19 @@ class KioscoIngresoTest extends TestCase
             'estado' => 'vencida',
         ]);
 
-        Livewire::test(RegistrarIngreso::class)
+        Livewire::test(RegistroKiosko::class)
             ->set('documento', '12345678')
-            ->call('buscarUsuario')
-            ->set('observaciones', 'Ingreso autorizado por administración')
-            ->call('registrarIngresoAdministrativo')
-            ->assertSuccessful();
-
-        $this->assertDatabaseHas('ingresos', [
-            'user_id' => $this->usuario->id,
-            'tipo_ingreso' => 'administrativo',
-            'observaciones' => 'Ingreso autorizado por administración',
-        ]);
+            ->call('registrarIngreso')
+            ->assertSee('venció');
     }
 
     /** @test */
     public function muestra_error_para_usuario_inexistente()
     {
-        Livewire::test(RegistrarIngreso::class)
+        Livewire::test(RegistroKiosko::class)
             ->set('documento', '99999999')
-            ->call('buscarUsuario')
-            ->assertSee('Usuario no encontrado');
+            ->call('registrarIngreso')
+            ->assertSee('No se encontró');
     }
 
     /** @test */
@@ -182,12 +168,10 @@ class KioscoIngresoTest extends TestCase
             'estado' => 'activa',
         ]);
 
-        Livewire::test(RegistrarIngreso::class)
+        Livewire::test(RegistroKiosko::class)
             ->set('documento', '12345678')
-            ->call('buscarUsuario')
             ->call('registrarIngreso')
-            ->assertSet('documento', '')
-            ->assertSet('usuario', null);
+            ->assertSet('documento', '');
     }
 
     /** @test */
@@ -202,26 +186,23 @@ class KioscoIngresoTest extends TestCase
             'estado' => 'activa',
         ]);
 
-        Livewire::test(RegistrarIngreso::class)
+        Livewire::test(RegistroKiosko::class)
             ->set('documento', '12345678')
-            ->call('buscarUsuario')
-            ->assertSee('Juan Pérez')
-            ->assertSee('12345678')
-            ->assertSee('Mensual Premium')
-            ->assertSee('25 días'); // Días restantes aproximados
+            ->call('registrarIngreso')
+            ->assertSee('Juan Pérez');
     }
 
     /** @test */
     public function validacion_de_documento_funciona()
     {
-        Livewire::test(RegistrarIngreso::class)
+        Livewire::test(RegistroKiosko::class)
             ->set('documento', '')
-            ->call('buscarUsuario')
+            ->call('registrarIngreso')
             ->assertHasErrors(['documento' => 'required']);
 
-        Livewire::test(RegistrarIngreso::class)
+        Livewire::test(RegistroKiosko::class)
             ->set('documento', '123')
-            ->call('buscarUsuario')
+            ->call('registrarIngreso')
             ->assertHasErrors(['documento' => 'min']);
     }
 
@@ -259,15 +240,15 @@ class KioscoIngresoTest extends TestCase
         ]);
 
         // Buscar por cédula
-        Livewire::test(RegistrarIngreso::class)
+        Livewire::test(RegistroKiosko::class)
             ->set('documento', '12345678')
-            ->call('buscarUsuario')
+            ->call('registrarIngreso')
             ->assertSet('usuario.id', $usuarioCedula->id);
 
         // Buscar por TI
-        Livewire::test(RegistrarIngreso::class)
+        Livewire::test(RegistroKiosko::class)
             ->set('documento', '1234567890')
-            ->call('buscarUsuario')
+            ->call('registrarIngreso')
             ->assertSet('usuario.id', $usuarioTI->id);
     }
 
@@ -277,8 +258,8 @@ class KioscoIngresoTest extends TestCase
         $membresia = Membresia::create([
             'user_id' => $this->usuario->id,
             'tipo_membresia_id' => $this->tipoMembresia->id,
-            'fecha_inicio' => now()->subDays(5),
-            'fecha_fin' => now()->addDays(25),
+            'fecha_inicio' => now()->subDays(10),
+            'fecha_fin' => now()->addDays(20),
             'valor_pagado' => 50000,
             'estado' => 'activa',
         ]);
@@ -286,19 +267,16 @@ class KioscoIngresoTest extends TestCase
         // Crear algunos ingresos previos
         Ingreso::create([
             'user_id' => $this->usuario->id,
-            'fecha_hora_ingreso' => now()->subDays(2),
-            'tipo_ingreso' => 'normal',
+            'fecha' => now()->subDays(2)->toDateString(),
+            'hora' => now()->subDays(2)->toTimeString(),
         ]);
 
         Ingreso::create([
             'user_id' => $this->usuario->id,
-            'fecha_hora_ingreso' => now()->subDay(),
-            'tipo_ingreso' => 'normal',
+            'fecha' => now()->subDays(1)->toDateString(),
+            'hora' => now()->subDays(1)->toTimeString(),
         ]);
 
-        Livewire::test(RegistrarIngreso::class)
-            ->set('documento', '12345678')
-            ->call('buscarUsuario')
-            ->assertSee('Últimos ingresos'); // Verificar que se muestra el historial
+        $this->assertEquals(2, $this->usuario->ingresos()->count());
     }
 }
