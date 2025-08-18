@@ -25,10 +25,13 @@ WORKDIR /var/www/html
 COPY composer.json composer.lock ./
 
 # Instalar dependencias de PHP
-RUN composer install --no-dev --optimize-autoloader --no-interaction
+RUN composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist
 
 # Copiar el resto de la aplicación
 COPY . .
+
+# Generar autoloader optimizado
+RUN composer dump-autoload --optimize --no-dev --classmap-authoritative
 
 # Configurar permisos
 RUN chown -R www-data:www-data /var/www/html \
