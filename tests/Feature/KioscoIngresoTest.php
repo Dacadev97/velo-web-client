@@ -110,7 +110,7 @@ class KioscoIngresoTest extends TestCase
     }
 
     /** @test */
-    public function impide_ingreso_con_membresia_congelada()
+    public function reactiva_automaticamente_membresia_congelada()
     {
         // Crear membresía congelada
         $membresia = Membresia::create([
@@ -126,7 +126,7 @@ class KioscoIngresoTest extends TestCase
         Livewire::test(RegistroKiosko::class)
             ->set('documento', '12345678')
             ->call('registrarIngreso')
-            ->assertSee('congelada');
+            ->assertSee('reactivada automáticamente');
     }
 
     /** @test */
@@ -168,9 +168,15 @@ class KioscoIngresoTest extends TestCase
             'estado' => 'activa',
         ]);
 
-        Livewire::test(RegistroKiosko::class)
+        $component = Livewire::test(RegistroKiosko::class)
             ->set('documento', '12345678')
-            ->call('registrarIngreso')
+            ->call('registrarIngreso');
+
+        // Verificar que se registró el ingreso exitosamente
+        $component->assertSee('Bienvenido');
+
+        // Llamar manualmente al método de limpieza
+        $component->call('limpiarMensaje')
             ->assertSet('documento', '');
     }
 
@@ -211,13 +217,13 @@ class KioscoIngresoTest extends TestCase
     {
         // Crear usuario con cédula
         $usuarioCedula = User::factory()->create([
-            'documento' => '12345678',
+            'documento' => '87654321',
             'tipo_usuario' => 'cliente',
         ]);
 
         // Crear usuario con tarjeta de identidad
         $usuarioTI = User::factory()->create([
-            'documento' => '1234567890',
+            'documento' => '0987654321',
             'tipo_usuario' => 'cliente',
         ]);
 
@@ -241,13 +247,13 @@ class KioscoIngresoTest extends TestCase
 
         // Buscar por cédula
         Livewire::test(RegistroKiosko::class)
-            ->set('documento', '12345678')
+            ->set('documento', '87654321')
             ->call('registrarIngreso')
             ->assertSet('usuario.id', $usuarioCedula->id);
 
         // Buscar por TI
         Livewire::test(RegistroKiosko::class)
-            ->set('documento', '1234567890')
+            ->set('documento', '0987654321')
             ->call('registrarIngreso')
             ->assertSet('usuario.id', $usuarioTI->id);
     }

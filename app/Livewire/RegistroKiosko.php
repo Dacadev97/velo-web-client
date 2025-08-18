@@ -25,12 +25,12 @@ class RegistroKiosko extends Component
     }
 
     protected $rules = [
-        'documento' => 'required|string|min:1',
+        'documento' => 'required|string|min:4',
     ];
 
     protected $messages = [
         'documento.required' => 'Por favor ingresa tu número de documento.',
-        'documento.min' => 'El documento debe tener al menos 1 carácter.',
+        'documento.min' => 'El documento debe tener al menos 4 caracteres.',
     ];
 
     /**

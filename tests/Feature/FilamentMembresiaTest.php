@@ -61,7 +61,10 @@ class FilamentMembresiaTest extends TestCase
         // Crear convenio
         $this->convenio = Convenio::create([
             'nombre' => 'Convenio Empresarial',
+            'empresa' => 'Empresa Test',
             'descuento' => 10,
+            'vigencia_inicio' => now()->toDateString(),
+            'vigencia_fin' => now()->addYear()->toDateString(),
             'activo' => true,
         ]);
     }
@@ -225,6 +228,11 @@ class FilamentMembresiaTest extends TestCase
         $membresia->refresh();
         $this->assertNotNull($membresia->fecha_congelacion);
         $this->assertEquals('congelada', $membresia->estado_actual);
+
+        // Simular que pasó 1 día
+        $membresia->update([
+            'fecha_congelacion' => now()->subDay(),
+        ]);
 
         // Probar acción de descongelar
         Livewire::test(ListMembresias::class)
