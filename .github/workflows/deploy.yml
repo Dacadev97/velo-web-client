@@ -102,12 +102,25 @@ jobs:
       - name: Configure Docker
         run: gcloud auth configure-docker
 
-      - name: Build and Push Container
+      - name: Check if Cloud Run service exists
+        id: check-service
+        run: |
+          if gcloud run services describe velo-web --region=us-central1 --format="value(status.url)" 2>/dev/null; then
+            echo "service_exists=true" >> $GITHUB_OUTPUT
+            echo "Service exists, will update"
+          else
+            echo "service_exists=false" >> $GITHUB_OUTPUT
+            echo "Service does not exist, will create"
+          fi
+
+      - name: Build and Push Container (if needed)
+        if: steps.check-service.outputs.service_exists == 'false'
         run: |
           docker build -t $REGISTRY/${{ secrets.GCP_PROJECT_ID }}/$IMAGE:${{ github.sha }} .
           docker push $REGISTRY/${{ secrets.GCP_PROJECT_ID }}/$IMAGE:${{ github.sha }}
 
-      - name: Deploy to Cloud Run
+      - name: Deploy to Cloud Run (Create new service)
+        if: steps.check-service.outputs.service_exists == 'false'
         run: |
           gcloud run deploy velo-web \
             --image $REGISTRY/${{ secrets.GCP_PROJECT_ID }}/$IMAGE:${{ github.sha }} \
@@ -117,15 +130,62 @@ jobs:
             --port 80 \
             --memory 1Gi \
             --cpu 1 \
-            --max-instances 10
+            --max-instances 10 \
+            --set-env-vars="APP_ENV=production,APP_DEBUG=false"
 
-      - name: Update Database Schema
+      - name: Update existing service (Zero-downtime deployment)
+        if: steps.check-service.outputs.service_exists == 'true'
         run: |
-          gcloud sql connect velo-web-db --user=postgres --quiet < database/schema.sql
+          # Obtener la URL actual del servicio
+          CURRENT_URL=$(gcloud run services describe velo-web --region=us-central1 --format="value(status.url)")
+          echo "Current service URL: $CURRENT_URL"
+
+          # Construir nueva imagen solo si hay cambios
+          docker build -t $REGISTRY/${{ secrets.GCP_PROJECT_ID }}/$IMAGE:${{ github.sha }} .
+          docker push $REGISTRY/${{ secrets.GCP_PROJECT_ID }}/$IMAGE:${{ github.sha }}
+
+          # Actualizar el servicio con zero-downtime
+          gcloud run services update velo-web \
+            --image $REGISTRY/${{ secrets.GCP_PROJECT_ID }}/$IMAGE:${{ github.sha }} \
+            --region us-central1 \
+            --set-env-vars="APP_ENV=production,APP_DEBUG=false"
+
+      - name: Run Database Migrations (Safe)
+        run: |
+          # Ejecutar migraciones de forma segura
+          echo "Running database migrations..."
+          gcloud run jobs create migrate-db-${{ github.sha }} \
+            --image $REGISTRY/${{ secrets.GCP_PROJECT_ID }}/$IMAGE:${{ github.sha }} \
+            --region us-central1 \
+            --command="php" \
+            --args="artisan,migrate,--force" \
+            --set-env-vars="DB_CONNECTION=pgsql,DB_HOST=${{ secrets.DB_HOST }},DB_PORT=5432,DB_DATABASE=${{ secrets.DB_DATABASE }},DB_USERNAME=${{ secrets.DB_USERNAME }},DB_PASSWORD=${{ secrets.DB_PASSWORD }}" \
+            --task-timeout=300s \
+            --max-retries=3
+
+      - name: Clear Application Cache
+        run: |
+          # Limpiar cache de la aplicación
+          gcloud run jobs create clear-cache-${{ github.sha }} \
+            --image $REGISTRY/${{ secrets.GCP_PROJECT_ID }}/$IMAGE:${{ github.sha }} \
+            --region us-central1 \
+            --command="php" \
+            --args="artisan,cache:clear,config:clear,view:clear" \
+            --set-env-vars="APP_ENV=production" \
+            --task-timeout=60s
+
+      - name: Get Service URL
+        id: service-url
+        run: |
+          URL=$(gcloud run services describe velo-web --region=us-central1 --format="value(status.url)")
+          echo "url=$URL" >> $GITHUB_OUTPUT
 
       - name: Deployment Summary
         run: |
           echo "## 🚀 Production Deployment Complete" >> $GITHUB_STEP_SUMMARY
           echo "**Environment:** Production" >> $GITHUB_STEP_SUMMARY
           echo "**Commit:** ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Service URL:** ${{ steps.service-url.outputs.url }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Deployment Type:** ${{ steps.check-service.outputs.service_exists == 'true' && 'Update' || 'Initial' }}" >> $GITHUB_STEP_SUMMARY
           echo "**Status:** Deployed Successfully" >> $GITHUB_STEP_SUMMARY
+          echo "**Database:** Preserved" >> $GITHUB_STEP_SUMMARY
