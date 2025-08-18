@@ -245,7 +245,7 @@ class FilamentMembresiaTest extends TestCase
         $this->assertGreaterThan(0, $membresia->dias_congelados);
     }
 
-        /** @test */
+    /** @test */
     public function busqueda_funciona_correctamente()
     {
         $usuario1 = User::factory()->create(['nombre' => 'Carlos Rodriguez']);
@@ -281,10 +281,10 @@ class FilamentMembresiaTest extends TestCase
 
         // Simplemente verificar que el componente se carga correctamente
         $component = Livewire::test(ListMembresias::class);
-        
+
         // Verificar que el componente se carga sin errores
         $component->assertSuccessful();
-        
+
         // Verificar que se puede acceder a la página de membresías
         $component->assertSee('Membresías');
     }
