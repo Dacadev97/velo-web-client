@@ -35,6 +35,7 @@ class AdminPanelProvider extends PanelProvider
             ->colors([
                 'primary' => '#0889ff',
             ])
+            ->darkMode(false)
             ->navigationGroups([
                 'Usuarios y Membresías',
                 'Configuración',
