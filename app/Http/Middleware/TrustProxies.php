@@ -12,7 +12,8 @@ class TrustProxies extends Middleware
      *
      * @var array<int, string>|string|null
      */
-    protected $proxies;
+    // Confiar en todos los proxies (Cloud Run) para respetar X-Forwarded-Proto/Host
+    protected $proxies = '*';
 
     /**
      * The headers that should be used to detect proxies.

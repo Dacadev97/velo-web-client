@@ -213,7 +213,7 @@ jobs:
           docker push $REGISTRY/${{ secrets.GCP_PROJECT_ID }}/$IMAGE:${{ github.sha }}
 
           # Preparar variables de entorno
-          ENV_VARS="APP_ENV=production,APP_DEBUG=false,APP_URL=https://velo-web-848211156114.us-central1.run.app,APP_KEY=${{ env.APP_KEY }},DB_CONNECTION=pgsql,DB_HOST=/cloudsql/${{ secrets.CLOUDSQL_INSTANCE }},DB_PORT=5432,DB_DATABASE=${{ secrets.DB_DATABASE }},DB_USERNAME=${{ secrets.DB_USERNAME }},DB_PASSWORD=${{ secrets.DB_PASSWORD }},CACHE_DRIVER=file,SESSION_DRIVER=file,QUEUE_CONNECTION=sync,LOG_CHANNEL=stderr,LOG_LEVEL=debug"
+          ENV_VARS="APP_ENV=production,APP_DEBUG=false,APP_URL=https://velo-web-848211156114.us-central1.run.app,APP_KEY=${{ env.APP_KEY }},DB_CONNECTION=pgsql,DB_HOST=/cloudsql/${{ secrets.CLOUDSQL_INSTANCE }},DB_PORT=5432,DB_DATABASE=${{ secrets.DB_DATABASE }},DB_USERNAME=${{ secrets.DB_USERNAME }},DB_PASSWORD=${{ secrets.DB_PASSWORD }},CACHE_DRIVER=file,SESSION_DRIVER=file,QUEUE_CONNECTION=sync,LOG_CHANNEL=stderr,LOG_LEVEL=debug,FORCE_HTTPS=true"
 
           echo "🔧 Variables de entorno configuradas:"
           echo "$ENV_VARS" | tr ',' '\n' | grep -E "(DB_HOST|DB_DATABASE|DB_USERNAME|DB_PASSWORD|APP_KEY)" | sed 's/=/: /'
