@@ -79,3 +79,11 @@ gcloud run services logs read velo-web --region=us-central1
 # Ver estado del servicio
 gcloud run services describe velo-web --region=us-central1
 ```
+
+## 🔧 **Solución de Problemas**
+
+Si hay errores 500, verifica:
+
+1. Que todos los secrets estén configurados en GitHub
+2. Que la base de datos esté accesible desde Cloud Run
+3. Que las migraciones se ejecuten correctamente
