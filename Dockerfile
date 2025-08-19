@@ -59,6 +59,8 @@ RUN { \
     echo 'cgi.fix_pathinfo=0'; \
     echo 'variables_order = "EGPCS"'; \
     echo 'clear_env = no'; \
+    echo 'memory_limit = 512M'; \
+    echo 'max_execution_time = 300'; \
     } > /usr/local/etc/php/conf.d/zz-cloudrun.ini
 
 # Script de inicio simplificado

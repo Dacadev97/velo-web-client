@@ -244,8 +244,8 @@ jobs:
             --region us-central1 \
             --tasks 1 \
             --max-retries 0 \
-            --cpu 1 \
-            --memory 1Gi \
+            --cpu 2 \
+            --memory 2Gi \
             --set-cloudsql-instances="${{ secrets.CLOUDSQL_INSTANCE }}" \
             --service-account="${{ secrets.CLOUD_RUN_SA }}" \
             --set-env-vars="$ENV_VARS" \
@@ -268,8 +268,8 @@ jobs:
             --platform managed \
             --allow-unauthenticated \
             --port 80 \
-            --memory 1Gi \
-            --cpu 1 \
+            --memory 2Gi \
+            --cpu 2 \
             --max-instances 10 \
             --add-cloudsql-instances="${{ secrets.CLOUDSQL_INSTANCE }}" \
             --service-account="${{ secrets.CLOUD_RUN_SA }}" \
