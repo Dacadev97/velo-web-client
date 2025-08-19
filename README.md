@@ -29,7 +29,16 @@ docker-compose up --build
 
 ## 🔧 **Configuración**
 
-### **Variables de Entorno Requeridas**
+### **Secrets de GitHub necesarios**
+
+-   `GCP_SA_KEY`: Clave de servicio de Google Cloud
+-   `GCP_PROJECT_ID`: ID del proyecto de Google Cloud
+-   `DB_HOST`: Host de Cloud SQL
+-   `DB_DATABASE`: Nombre de la base de datos
+-   `DB_USERNAME`: Usuario de la base de datos
+-   `DB_PASSWORD`: Contraseña de la base de datos
+
+### **Variables de Entorno en Cloud Run**
 
 ```bash
 APP_ENV=production
@@ -38,18 +47,9 @@ APP_URL=https://velo-web-848211156114.us-central1.run.app
 DB_CONNECTION=pgsql
 DB_HOST=<tu-host>
 DB_DATABASE=velo_web
-DB_USERNAME=postgres
+DB_USERNAME=<tu-usuario>
 DB_PASSWORD=<tu-password>
 ```
-
-### **Secrets de GitHub**
-
--   `GCP_SA_KEY`
--   `GCP_PROJECT_ID`
--   `DB_HOST`
--   `DB_DATABASE`
--   `DB_USERNAME`
--   `DB_PASSWORD`
 
 ## 🧪 **Tests**
 
@@ -64,3 +64,18 @@ vendor/bin/phpunit
 -   **Base de datos:** PostgreSQL / SQLite
 -   **Despliegue:** Google Cloud Run
 -   **CI/CD:** GitHub Actions
+
+## 🐳 **Contenedores**
+
+-   **app:** Laravel + Nginx
+-   **postgres:** PostgreSQL 15 (solo desarrollo local)
+
+## 📊 **Monitoreo**
+
+```bash
+# Ver logs de Cloud Run
+gcloud run services logs read velo-web --region=us-central1
+
+# Ver estado del servicio
+gcloud run services describe velo-web --region=us-central1
+```
