@@ -1,4 +1,4 @@
-FROM php:8.1-fpm
+FROM php:8.1-fpm as base
 
 # Instalar dependencias del sistema
 RUN apt-get update && apt-get install -y \
@@ -154,13 +154,6 @@ RUN echo '#!/bin/bash\n\
     php artisan config:cache\n\
     php artisan route:cache\n\
     php artisan view:cache\n\
-    \n\
-    # Publicar assets de Livewire y Filament\n\
-    echo "📦 Publicando assets de Livewire..."\n\
-    php artisan livewire:publish --assets --force\n\
-    \n\
-    echo "📦 Publicando assets de Filament..."\n\
-    php artisan filament:install --panels --force\n\
     fi\n\
     \n\
     # Configurar permisos\n\
@@ -178,3 +171,10 @@ EXPOSE 80
 
 # Comando de inicio
 CMD ["/usr/local/bin/startup.sh"]
+
+# Target para publicar assets
+FROM base as assets
+
+# Publicar assets de Livewire y Filament
+RUN php artisan livewire:publish --assets --force
+RUN php artisan filament:install --panels --force

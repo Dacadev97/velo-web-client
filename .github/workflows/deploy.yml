@@ -206,9 +206,29 @@ jobs:
           echo "::add-mask::$APP_KEY"
           echo "🔑 APP_KEY generada para producción"
 
+      - name: Publish Assets
+        run: |
+          echo "📦 Publicando assets de Livewire y Filament..."
+          
+          # Crear contenedor temporal para publicar assets
+          docker build -t temp-assets --target assets .
+          
+          # Crear directorio temporal para assets
+          mkdir -p temp-assets-dir
+          
+          # Copiar assets del contenedor
+          docker create --name temp-container temp-assets
+          docker cp temp-container:/var/www/html/public/vendor ./temp-assets-dir/
+          docker rm temp-container
+          
+          # Copiar assets al directorio público
+          cp -r ./temp-assets-dir/vendor ./public/
+          
+          echo "✅ Assets copiados al directorio público"
+
       - name: Build and Prepare
         run: |
-          # Construir imagen
+          # Construir imagen con assets incluidos
           docker build -t $REGISTRY/${{ secrets.GCP_PROJECT_ID }}/$IMAGE:${{ github.sha }} .
           docker push $REGISTRY/${{ secrets.GCP_PROJECT_ID }}/$IMAGE:${{ github.sha }}
 
@@ -235,38 +255,6 @@ jobs:
           gcloud run jobs execute velo-web-migrate --region us-central1 --wait || true
 
           echo "✅ Migraciones ejecutadas (o ya aplicadas)"
-
-          echo "📦 Publicando assets de Livewire y Filament..."
-          gcloud run jobs deploy velo-web-assets \
-            --image $REGISTRY/${{ secrets.GCP_PROJECT_ID }}/$IMAGE:${{ github.sha }} \
-            --region us-central1 \
-            --tasks 1 \
-            --max-retries 0 \
-            --cpu 1 \
-            --memory 1Gi \
-            --set-cloudsql-instances="${{ secrets.CLOUDSQL_INSTANCE }}" \
-            --service-account="${{ secrets.CLOUD_RUN_SA }}" \
-            --set-env-vars="$ENV_VARS" \
-            --command=php --args="artisan,livewire:publish,--assets"
-
-          gcloud run jobs execute velo-web-assets --region us-central1 --wait || true
-
-          echo "📦 Publicando assets de Filament..."
-          gcloud run jobs deploy velo-web-filament \
-            --image $REGISTRY/${{ secrets.GCP_PROJECT_ID }}/$IMAGE:${{ github.sha }} \
-            --region us-central1 \
-            --tasks 1 \
-            --max-retries 0 \
-            --cpu 1 \
-            --memory 1Gi \
-            --set-cloudsql-instances="${{ secrets.CLOUDSQL_INSTANCE }}" \
-            --service-account="${{ secrets.CLOUD_RUN_SA }}" \
-            --set-env-vars="$ENV_VARS" \
-            --command=php --args="artisan,filament:install,--panels"
-
-          gcloud run jobs execute velo-web-filament --region us-central1 --wait || true
-
-          echo "✅ Assets publicados correctamente"
 
       - name: Deploy Service
         run: |
