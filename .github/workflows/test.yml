@@ -50,7 +50,10 @@ jobs:
         run: composer install -q --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist
 
       - name: Generate key
-        run: php artisan key:generate
+        run: |
+          php artisan key:generate
+          # Exportar la clave para que esté disponible en los tests
+          echo "APP_KEY=$(php artisan key:generate --show)" >> $GITHUB_ENV
 
       - name: Directory permissions
         run: chmod -R 777 storage bootstrap/cache
@@ -75,6 +78,7 @@ jobs:
           DB_DATABASE: velo_web_test
           DB_USERNAME: postgres
           DB_PASSWORD: postgres
+          APP_KEY: ${{ env.APP_KEY }}
         run: vendor/bin/phpunit
 
       - name: Test Results Summary

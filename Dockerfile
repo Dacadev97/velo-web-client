@@ -56,9 +56,11 @@ RUN echo '#!/bin/bash\n\
     export SESSION_DRIVER=${SESSION_DRIVER:-file}\n\
     export QUEUE_CONNECTION=${QUEUE_CONNECTION:-sync}\n\
     \n\
-    # Generar clave si no existe\n\
+    # Generar clave dinámicamente si no existe\n\
     if [ -z "$APP_KEY" ]; then\n\
+    echo "🔑 Generando nueva APP_KEY..."\n\
     export APP_KEY=$(php artisan key:generate --show)\n\
+    echo "APP_KEY generada: ${APP_KEY:0:20}..."\n\
     fi\n\
     \n\
     # Ejecutar migraciones\n\
