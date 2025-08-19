@@ -42,12 +42,6 @@ RUN chown -R www-data:www-data /var/www/html \
 # Generar autoloader optimizado
 RUN composer dump-autoload --optimize --no-dev --classmap-authoritative
 
-# Publicar assets de Livewire
-RUN php artisan livewire:publish --assets
-
-# Publicar assets de Filament
-RUN php artisan filament:install --panels
-
 # Copiar configuración de Nginx
 COPY docker/nginx.conf /etc/nginx/sites-available/default
 

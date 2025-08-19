@@ -236,6 +236,38 @@ jobs:
 
           echo "✅ Migraciones ejecutadas (o ya aplicadas)"
 
+          echo "📦 Publicando assets de Livewire y Filament..."
+          gcloud run jobs deploy velo-web-assets \
+            --image $REGISTRY/${{ secrets.GCP_PROJECT_ID }}/$IMAGE:${{ github.sha }} \
+            --region us-central1 \
+            --tasks 1 \
+            --max-retries 0 \
+            --cpu 1 \
+            --memory 1Gi \
+            --set-cloudsql-instances="${{ secrets.CLOUDSQL_INSTANCE }}" \
+            --service-account="${{ secrets.CLOUD_RUN_SA }}" \
+            --set-env-vars="$ENV_VARS" \
+            --command=php --args="artisan,livewire:publish,--assets"
+
+          gcloud run jobs execute velo-web-assets --region us-central1 --wait || true
+
+          echo "📦 Publicando assets de Filament..."
+          gcloud run jobs deploy velo-web-filament \
+            --image $REGISTRY/${{ secrets.GCP_PROJECT_ID }}/$IMAGE:${{ github.sha }} \
+            --region us-central1 \
+            --tasks 1 \
+            --max-retries 0 \
+            --cpu 1 \
+            --memory 1Gi \
+            --set-cloudsql-instances="${{ secrets.CLOUDSQL_INSTANCE }}" \
+            --service-account="${{ secrets.CLOUD_RUN_SA }}" \
+            --set-env-vars="$ENV_VARS" \
+            --command=php --args="artisan,filament:install,--panels"
+
+          gcloud run jobs execute velo-web-filament --region us-central1 --wait || true
+
+          echo "✅ Assets publicados correctamente"
+
       - name: Deploy Service
         run: |
           # Desplegar a Cloud Run
