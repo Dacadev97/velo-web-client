@@ -79,9 +79,11 @@ class ValoracionFisica extends Model
     // Calcular IMC automáticamente
     public function calcularIMC()
     {
-        if ($this->peso && $this->talla) {
+        if (is_numeric($this->peso) && is_numeric($this->talla) && $this->peso > 0 && $this->talla > 0) {
             $tallaMetros = $this->talla / 100;
-            return round($this->peso / ($tallaMetros * $tallaMetros), 2);
+            if ($tallaMetros > 0 && $tallaMetros >= 0.5 && $tallaMetros <= 2.5) {
+                return round($this->peso / ($tallaMetros * $tallaMetros), 2);
+            }
         }
         return null;
     }
