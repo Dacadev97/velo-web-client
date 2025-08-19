@@ -47,3 +47,4 @@ gcloud iam service-accounts add-iam-policy-binding $COMPUTE_SA_EMAIL \
 echo "✅ Permisos IAM configurados correctamente!"
 echo "🚀 Ahora el deployment debería funcionar correctamente."
 
+
