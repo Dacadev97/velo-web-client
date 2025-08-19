@@ -252,6 +252,13 @@ jobs:
             --service-account="${{ secrets.CLOUD_RUN_SA }}" \
             --set-env-vars="$ENV_VARS"
 
+      - name: Sync APP_URL with Service URL
+        run: |
+          SERVICE_URL=$(gcloud run services describe velo-web --region=us-central1 --format="value(status.url)")
+          echo "🌐 Service URL real: $SERVICE_URL"
+          # Actualizar solo APP_URL sin tocar el resto de variables
+          gcloud run services update velo-web --region us-central1 --update-env-vars APP_URL=$SERVICE_URL
+
       - name: Verify Deployment
         run: |
           echo "⏳ Esperando a que el servicio esté listo..."
