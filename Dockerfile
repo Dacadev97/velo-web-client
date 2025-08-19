@@ -176,5 +176,5 @@ CMD ["/usr/local/bin/startup.sh"]
 FROM base as assets
 
 # Publicar assets de Livewire y Filament
-RUN php artisan livewire:publish --assets --force
-RUN php artisan filament:install --panels --force
+RUN php artisan livewire:publish --assets
+RUN php artisan filament:install --panels
