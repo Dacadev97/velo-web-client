@@ -209,21 +209,21 @@ jobs:
       - name: Publish Assets
         run: |
           echo "📦 Publicando assets de Livewire y Filament..."
-          
+
           # Crear contenedor temporal para publicar assets
           docker build -t temp-assets --target assets .
-          
+
           # Crear directorio temporal para assets
           mkdir -p temp-assets-dir
-          
+
           # Copiar assets del contenedor
           docker create --name temp-container temp-assets
           docker cp temp-container:/var/www/html/public/vendor ./temp-assets-dir/
           docker rm temp-container
-          
+
           # Copiar assets al directorio público
           cp -r ./temp-assets-dir/vendor ./public/
-          
+
           echo "✅ Assets copiados al directorio público"
 
       - name: Build and Prepare
@@ -255,6 +255,9 @@ jobs:
           gcloud run jobs execute velo-web-migrate --region us-central1 --wait || true
 
           echo "✅ Migraciones ejecutadas (o ya aplicadas)"
+
+          # Guardar variables de entorno para el siguiente paso
+          echo "ENV_VARS=$ENV_VARS" >> $GITHUB_ENV
 
       - name: Deploy Service
         run: |
