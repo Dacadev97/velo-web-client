@@ -165,16 +165,48 @@ jobs:
       - name: Configure Docker
         run: gcloud auth configure-docker
 
+      - name: Validate Secrets
+        run: |
+          echo "🔍 Validando secrets de GitHub..."
+          if [ -z "${{ secrets.GCP_PROJECT_ID }}" ]; then
+            echo "❌ Error: GCP_PROJECT_ID no está configurado"
+            exit 1
+          fi
+          if [ -z "${{ secrets.DB_HOST }}" ]; then
+            echo "❌ Error: DB_HOST no está configurado"
+            exit 1
+          fi
+          if [ -z "${{ secrets.DB_DATABASE }}" ]; then
+            echo "❌ Error: DB_DATABASE no está configurado"
+            exit 1
+          fi
+          if [ -z "${{ secrets.DB_USERNAME }}" ]; then
+            echo "❌ Error: DB_USERNAME no está configurado"
+            exit 1
+          fi
+          if [ -z "${{ secrets.DB_PASSWORD }}" ]; then
+            echo "❌ Error: DB_PASSWORD no está configurado"
+            exit 1
+          fi
+          echo "✅ Todos los secrets están configurados"
+
       - name: Generate APP_KEY for production
         run: |
           # Generar APP_KEY para producción
           echo "APP_KEY=$(php artisan key:generate --show)" >> $GITHUB_ENV
+          echo "🔑 APP_KEY generada: ${APP_KEY:0:20}..."
 
       - name: Build and Deploy
         run: |
           # Construir imagen
           docker build -t $REGISTRY/${{ secrets.GCP_PROJECT_ID }}/$IMAGE:${{ github.sha }} .
           docker push $REGISTRY/${{ secrets.GCP_PROJECT_ID }}/$IMAGE:${{ github.sha }}
+
+          # Preparar variables de entorno
+          ENV_VARS="APP_ENV=production,APP_DEBUG=false,APP_URL=https://velo-web-848211156114.us-central1.run.app,APP_KEY=${{ env.APP_KEY }},DB_CONNECTION=pgsql,DB_HOST=${{ secrets.DB_HOST }},DB_PORT=5432,DB_DATABASE=${{ secrets.DB_DATABASE }},DB_USERNAME=${{ secrets.DB_USERNAME }},DB_PASSWORD=${{ secrets.DB_PASSWORD }},CACHE_DRIVER=file,SESSION_DRIVER=file,QUEUE_CONNECTION=sync"
+
+          echo "🔧 Variables de entorno configuradas:"
+          echo "$ENV_VARS" | tr ',' '\n' | grep -E "(DB_HOST|DB_DATABASE|DB_USERNAME|DB_PASSWORD|APP_KEY)" | sed 's/=/: /'
 
           # Desplegar a Cloud Run
           gcloud run deploy velo-web \
@@ -186,7 +218,27 @@ jobs:
             --memory 1Gi \
             --cpu 1 \
             --max-instances 10 \
-            --set-env-vars="APP_ENV=production,APP_DEBUG=false,APP_URL=https://velo-web-848211156114.us-central1.run.app,APP_KEY=${{ env.APP_KEY }},DB_CONNECTION=pgsql,DB_HOST=${{ secrets.DB_HOST }},DB_PORT=5432,DB_DATABASE=${{ secrets.DB_DATABASE }},DB_USERNAME=${{ secrets.DB_USERNAME }},DB_PASSWORD=${{ secrets.DB_PASSWORD }},CACHE_DRIVER=file,SESSION_DRIVER=file,QUEUE_CONNECTION=sync"
+            --set-env-vars="$ENV_VARS"
+
+      - name: Verify Deployment
+        run: |
+          echo "⏳ Esperando a que el servicio esté listo..."
+          sleep 30
+
+          # Obtener URL del servicio
+          SERVICE_URL=$(gcloud run services describe velo-web --region=us-central1 --format="value(status.url)")
+          echo "🌐 URL del servicio: $SERVICE_URL"
+
+          # Verificar que la aplicación esté funcionando
+          echo "🔍 Verificando aplicación..."
+          if curl -f "$SERVICE_URL" > /dev/null 2>&1; then
+            echo "✅ Aplicación desplegada exitosamente"
+          else
+            echo "❌ Error: La aplicación no está respondiendo"
+            echo "📋 Verificando variables de entorno..."
+            gcloud run services describe velo-web --region=us-central1 --format="value(spec.template.spec.containers[0].env[].name,spec.template.spec.containers[0].env[].value)" | grep -E "(DB_HOST|DB_DATABASE|DB_USERNAME|DB_PASSWORD|APP_KEY)" || echo "No se pudieron obtener las variables"
+            exit 1
+          fi
 
       - name: Get Service URL
         id: service-url
