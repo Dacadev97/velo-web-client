@@ -38,6 +38,10 @@ RUN COMPOSER_MEMORY_LIMIT=-1 composer install --no-dev --optimize-autoloader --n
 # Generar autoloader optimizado
 RUN composer dump-autoload --optimize --no-dev --classmap-authoritative
 
+# Script de configuración de producción
+COPY docker/startup.sh /usr/local/bin/startup.sh
+RUN chmod +x /usr/local/bin/startup.sh
+
 # Copiar configuración de Nginx
 COPY docker/nginx.conf /etc/nginx/sites-available/default
 
@@ -48,4 +52,4 @@ COPY docker/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 EXPOSE 80
 
 # Comando de inicio
-CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/supervisord.conf"]
+CMD ["/usr/local/bin/startup.sh"]

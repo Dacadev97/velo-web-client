@@ -130,7 +130,7 @@ jobs:
             --memory 1Gi \
             --cpu 1 \
             --max-instances 10 \
-            --set-env-vars="APP_ENV=production,APP_DEBUG=false"
+            --set-env-vars="APP_ENV=production,APP_DEBUG=false,DB_CONNECTION=pgsql,DB_HOST=${{ secrets.DB_HOST }},DB_PORT=5432,DB_DATABASE=${{ secrets.DB_DATABASE }},DB_USERNAME=${{ secrets.DB_USERNAME }},DB_PASSWORD=${{ secrets.DB_PASSWORD }},CACHE_DRIVER=file,SESSION_DRIVER=file,QUEUE_CONNECTION=sync"
 
       - name: Update existing service (Zero-downtime deployment)
         if: steps.check-service.outputs.service_exists == 'true'
@@ -147,7 +147,7 @@ jobs:
           gcloud run services update velo-web \
             --image $REGISTRY/${{ secrets.GCP_PROJECT_ID }}/$IMAGE:${{ github.sha }} \
             --region us-central1 \
-            --set-env-vars="APP_ENV=production,APP_DEBUG=false"
+            --set-env-vars="APP_ENV=production,APP_DEBUG=false,DB_CONNECTION=pgsql,DB_HOST=${{ secrets.DB_HOST }},DB_PORT=5432,DB_DATABASE=${{ secrets.DB_DATABASE }},DB_USERNAME=${{ secrets.DB_USERNAME }},DB_PASSWORD=${{ secrets.DB_PASSWORD }},CACHE_DRIVER=file,SESSION_DRIVER=file,QUEUE_CONNECTION=sync"
 
       - name: Run Database Migrations (Safe)
         run: |
