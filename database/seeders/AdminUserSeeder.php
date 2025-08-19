@@ -14,16 +14,19 @@ class AdminUserSeeder extends Seeder
      */
     public function run(): void
     {
-        User::firstOrCreate(
-            ['documento' => 'admin'],
+        // Garantizar que el usuario admin exista y tenga credenciales válidas en producción
+        User::updateOrCreate(
+            ['email' => 'admin@velocce.com'],
             [
+                'documento' => 'admin',
                 'nombre' => 'Administrador',
                 'fecha_nacimiento' => '1990-01-01',
                 'telefono' => '3001234567',
                 'direccion' => 'Dirección del gimnasio',
-                'email' => 'admin@velocce.com',
+                'email_verified_at' => now(),
                 'password' => Hash::make('admin123'),
                 'is_admin' => true,
+                'tipo_usuario' => 'administrador',
             ]
         );
     }
