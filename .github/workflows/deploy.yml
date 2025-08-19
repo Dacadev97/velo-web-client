@@ -218,7 +218,7 @@ jobs:
           echo "🔧 Variables de entorno configuradas:"
           echo "$ENV_VARS" | tr ',' '\n' | grep -E "(DB_HOST|DB_DATABASE|DB_USERNAME|DB_PASSWORD|APP_KEY)" | sed 's/=/: /'
 
-          echo "🚚 Desplegando Cloud Run Job para migraciones..."
+          echo "🚚 Desplegando Cloud Run Job para migraciones + seed..."
           gcloud run jobs deploy velo-web-migrate \
             --image $REGISTRY/${{ secrets.GCP_PROJECT_ID }}/$IMAGE:${{ github.sha }} \
             --region us-central1 \
@@ -229,9 +229,9 @@ jobs:
             --set-cloudsql-instances="${{ secrets.CLOUDSQL_INSTANCE }}" \
             --service-account="${{ secrets.CLOUD_RUN_SA }}" \
             --set-env-vars="$ENV_VARS" \
-            --command=php --args="artisan,migrate,--force"
+            --command=php --args="artisan,migrate,--force,--seed"
 
-          echo "▶️ Ejecutando migraciones..."
+          echo "▶️ Ejecutando migraciones + seed..."
           gcloud run jobs execute velo-web-migrate --region us-central1 --wait || true
 
           echo "✅ Migraciones ejecutadas (o ya aplicadas)"
