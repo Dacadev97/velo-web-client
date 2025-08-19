@@ -188,13 +188,23 @@ jobs:
             echo "❌ Error: DB_PASSWORD no está configurado"
             exit 1
           fi
+          if [ -z "${{ secrets.CLOUDSQL_INSTANCE }}" ]; then
+            echo "❌ Error: CLOUDSQL_INSTANCE no está configurado (formato: proyecto:region:instancia)"
+            exit 1
+          fi
+          if [ -z "${{ secrets.CLOUD_RUN_SA }}" ]; then
+            echo "❌ Error: CLOUD_RUN_SA no está configurado (service account para runtime de Cloud Run)"
+            exit 1
+          fi
           echo "✅ Todos los secrets están configurados"
 
-      - name: Generate APP_KEY for production
+      - name: Generate APP_KEY for production (no-php)
         run: |
-          # Generar APP_KEY para producción
-          echo "APP_KEY=$(php artisan key:generate --show)" >> $GITHUB_ENV
-          echo "🔑 APP_KEY generada: ${APP_KEY:0:20}..."
+          # Generar APP_KEY sin depender de PHP/Artisan
+          APP_KEY="base64:$(openssl rand -base64 32)"
+          echo "APP_KEY=$APP_KEY" >> $GITHUB_ENV
+          echo "::add-mask::$APP_KEY"
+          echo "🔑 APP_KEY generada para producción"
 
       - name: Build and Deploy
         run: |
@@ -203,7 +213,7 @@ jobs:
           docker push $REGISTRY/${{ secrets.GCP_PROJECT_ID }}/$IMAGE:${{ github.sha }}
 
           # Preparar variables de entorno
-          ENV_VARS="APP_ENV=production,APP_DEBUG=false,APP_URL=https://velo-web-848211156114.us-central1.run.app,APP_KEY=${{ env.APP_KEY }},DB_CONNECTION=pgsql,DB_HOST=${{ secrets.DB_HOST }},DB_PORT=5432,DB_DATABASE=${{ secrets.DB_DATABASE }},DB_USERNAME=${{ secrets.DB_USERNAME }},DB_PASSWORD=${{ secrets.DB_PASSWORD }},CACHE_DRIVER=file,SESSION_DRIVER=file,QUEUE_CONNECTION=sync"
+          ENV_VARS="APP_ENV=production,APP_DEBUG=false,APP_URL=https://velo-web-848211156114.us-central1.run.app,APP_KEY=${{ env.APP_KEY }},DB_CONNECTION=pgsql,DB_HOST=/cloudsql/${{ secrets.CLOUDSQL_INSTANCE }},DB_PORT=5432,DB_DATABASE=${{ secrets.DB_DATABASE }},DB_USERNAME=${{ secrets.DB_USERNAME }},DB_PASSWORD=${{ secrets.DB_PASSWORD }},CACHE_DRIVER=file,SESSION_DRIVER=file,QUEUE_CONNECTION=sync"
 
           echo "🔧 Variables de entorno configuradas:"
           echo "$ENV_VARS" | tr ',' '\n' | grep -E "(DB_HOST|DB_DATABASE|DB_USERNAME|DB_PASSWORD|APP_KEY)" | sed 's/=/: /'
@@ -218,6 +228,8 @@ jobs:
             --memory 1Gi \
             --cpu 1 \
             --max-instances 10 \
+            --add-cloudsql-instances="${{ secrets.CLOUDSQL_INSTANCE }}" \
+            --service-account="${{ secrets.CLOUD_RUN_SA }}" \
             --set-env-vars="$ENV_VARS"
 
       - name: Verify Deployment
