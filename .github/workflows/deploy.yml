@@ -204,7 +204,7 @@ jobs:
 
           # Preparar variables de entorno
           ENV_VARS="APP_ENV=production,APP_DEBUG=false,APP_URL=https://velo-web-848211156114.us-central1.run.app,APP_KEY=${{ env.APP_KEY }},DB_CONNECTION=pgsql,DB_HOST=${{ secrets.DB_HOST }},DB_PORT=5432,DB_DATABASE=${{ secrets.DB_DATABASE }},DB_USERNAME=${{ secrets.DB_USERNAME }},DB_PASSWORD=${{ secrets.DB_PASSWORD }},CACHE_DRIVER=file,SESSION_DRIVER=file,QUEUE_CONNECTION=sync"
-
+          
           echo "🔧 Variables de entorno configuradas:"
           echo "$ENV_VARS" | tr ',' '\n' | grep -E "(DB_HOST|DB_DATABASE|DB_USERNAME|DB_PASSWORD|APP_KEY)" | sed 's/=/: /'
 
@@ -223,12 +223,12 @@ jobs:
       - name: Verify Deployment
         run: |
           echo "⏳ Esperando a que el servicio esté listo..."
-          sleep 30
-
+          sleep 60
+          
           # Obtener URL del servicio
           SERVICE_URL=$(gcloud run services describe velo-web --region=us-central1 --format="value(status.url)")
           echo "🌐 URL del servicio: $SERVICE_URL"
-
+          
           # Verificar que la aplicación esté funcionando
           echo "🔍 Verificando aplicación..."
           if curl -f "$SERVICE_URL" > /dev/null 2>&1; then
@@ -237,6 +237,8 @@ jobs:
             echo "❌ Error: La aplicación no está respondiendo"
             echo "📋 Verificando variables de entorno..."
             gcloud run services describe velo-web --region=us-central1 --format="value(spec.template.spec.containers[0].env[].name,spec.template.spec.containers[0].env[].value)" | grep -E "(DB_HOST|DB_DATABASE|DB_USERNAME|DB_PASSWORD|APP_KEY)" || echo "No se pudieron obtener las variables"
+            echo "📋 Verificando logs..."
+            gcloud run services logs read velo-web --region=us-central1 --limit=20
             exit 1
           fi
 
