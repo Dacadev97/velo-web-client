@@ -42,6 +42,9 @@ RUN chown -R www-data:www-data /var/www/html \
 # Generar autoloader optimizado
 RUN composer dump-autoload --optimize --no-dev --classmap-authoritative
 
+# Crear directorio para assets
+RUN mkdir -p /var/www/html/public/vendor
+
 # Copiar configuración de Nginx
 COPY docker/nginx.conf /etc/nginx/sites-available/default
 
@@ -151,6 +154,13 @@ RUN echo '#!/bin/bash\n\
     php artisan config:cache\n\
     php artisan route:cache\n\
     php artisan view:cache\n\
+    \n\
+    # Publicar assets de Livewire y Filament\n\
+    echo "📦 Publicando assets de Livewire..."\n\
+    php artisan livewire:publish --assets --force\n\
+    \n\
+    echo "📦 Publicando assets de Filament..."\n\
+    php artisan filament:install --panels --force\n\
     fi\n\
     \n\
     # Configurar permisos\n\
