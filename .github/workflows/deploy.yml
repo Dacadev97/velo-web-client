@@ -226,7 +226,7 @@ jobs:
             --max-retries 0 \
             --cpu 1 \
             --memory 1Gi \
-            --add-cloudsql-instances="${{ secrets.CLOUDSQL_INSTANCE }}" \
+            --set-cloudsql-instances="${{ secrets.CLOUDSQL_INSTANCE }}" \
             --service-account="${{ secrets.CLOUD_RUN_SA }}" \
             --set-env-vars="$ENV_VARS" \
             --command=php --args="artisan,migrate,--force"
