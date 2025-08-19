@@ -75,11 +75,27 @@ RETRY_COUNT=0\n\
 while [ $RETRY_COUNT -lt $MAX_RETRIES ]; do\n\
     echo "🔍 Intento $((RETRY_COUNT + 1))/$MAX_RETRIES: Probando conexión..."\n\
     \n\
-    # Probar conexión directa con PDO\n\
+    # Probar conexión directa con PDO - pasando variables explícitamente\n\
     if php -r "\n\
+        \$host = getenv(\"DB_HOST\");\n\
+        \$port = getenv(\"DB_PORT\");\n\
+        \$database = getenv(\"DB_DATABASE\");\n\
+        \$username = getenv(\"DB_USERNAME\");\n\
+        \$password = getenv(\"DB_PASSWORD\");\n\
+        \n\
+        if (!\$host || !\$port || !\$database || !\$username || !\$password) {\n\
+            echo \"❌ Variables de entorno faltantes:\\n\";\n\
+            echo \"   DB_HOST: \" . (\$host ?: \"NO DEFINIDA\") . \"\\n\";\n\
+            echo \"   DB_PORT: \" . (\$port ?: \"NO DEFINIDA\") . \"\\n\";\n\
+            echo \"   DB_DATABASE: \" . (\$database ?: \"NO DEFINIDA\") . \"\\n\";\n\
+            echo \"   DB_USERNAME: \" . (\$username ?: \"NO DEFINIDA\") . \"\\n\";\n\
+            echo \"   DB_PASSWORD: \" . (\$password ? \"DEFINIDA\" : \"NO DEFINIDA\") . \"\\n\";\n\
+            exit(1);\n\
+        }\n\
+        \n\
         try {\n\
-            \$dsn = \"pgsql:host=\$DB_HOST;port=\$DB_PORT;dbname=\$DB_DATABASE\";\n\
-            \$pdo = new PDO(\$dsn, \$DB_USERNAME, \$DB_PASSWORD);\n\
+            \$dsn = \"pgsql:host=\$host;port=\$port;dbname=\$database\";\n\
+            \$pdo = new PDO(\$dsn, \$username, \$password);\n\
             \$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);\n\
             \$stmt = \$pdo->query(\"SELECT 1\");\n\
             echo \"✅ Conexión exitosa\\n\";\n\
