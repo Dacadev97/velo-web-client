@@ -50,13 +50,13 @@ COPY docker/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 
 # Configurar PHP para exponer errores y no limpiar env
 RUN { \
-  echo 'display_errors = On'; \
-  echo 'log_errors = On'; \
-  echo 'error_log = /dev/stderr'; \
-  echo 'cgi.fix_pathinfo=0'; \
-  echo 'variables_order = "EGPCS"'; \
-  echo 'clear_env = no'; \
-} > /usr/local/etc/php/conf.d/zz-cloudrun.ini
+    echo 'display_errors = On'; \
+    echo 'log_errors = On'; \
+    echo 'error_log = /dev/stderr'; \
+    echo 'cgi.fix_pathinfo=0'; \
+    echo 'variables_order = "EGPCS"'; \
+    echo 'clear_env = no'; \
+    } > /usr/local/etc/php/conf.d/zz-cloudrun.ini
 
 # Script de inicio simplificado
 RUN echo '#!/bin/bash\n\
