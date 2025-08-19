@@ -22,10 +22,6 @@ RUN apt-get update && apt-get install -y \
 # Instalar Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
-# Instalar Cloud SQL Proxy (URL corregida)
-RUN wget https://storage.googleapis.com/cloud-sql-connectors/cloud-sql-proxy/v2.8.1/cloud-sql-proxy.linux.amd64 -O /usr/local/bin/cloud-sql-proxy \
-    && chmod +x /usr/local/bin/cloud-sql-proxy
-
 # Establecer directorio de trabajo
 WORKDIR /var/www/html
 
@@ -52,7 +48,7 @@ COPY docker/nginx.conf /etc/nginx/sites-available/default
 # Copiar configuración de Supervisor
 COPY docker/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 
-# Script de inicio optimizado para Cloud Run con Cloud SQL Proxy
+# Script de inicio simplificado
 RUN echo '#!/bin/bash\n\
 echo "🚀 Iniciando aplicación Laravel..."\n\
 \n\
@@ -73,11 +69,26 @@ fi\n\
 \n\
 # Intentar conectar a la base de datos con retry\n\
 echo "🗄️ Verificando conexión a base de datos..."\n\
-MAX_RETRIES=5\n\
+MAX_RETRIES=10\n\
 RETRY_COUNT=0\n\
 \n\
 while [ $RETRY_COUNT -lt $MAX_RETRIES ]; do\n\
-    if php artisan migrate:status > /dev/null 2>&1; then\n\
+    echo "🔍 Intento $((RETRY_COUNT + 1))/$MAX_RETRIES: Probando conexión..."\n\
+    \n\
+    # Probar conexión directa con PDO\n\
+    if php -r "\n\
+        try {\n\
+            \$dsn = \"pgsql:host=\$DB_HOST;port=\$DB_PORT;dbname=\$DB_DATABASE\";\n\
+            \$pdo = new PDO(\$dsn, \$DB_USERNAME, \$DB_PASSWORD);\n\
+            \$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);\n\
+            \$stmt = \$pdo->query(\"SELECT 1\");\n\
+            echo \"✅ Conexión exitosa\\n\";\n\
+            exit(0);\n\
+        } catch (Exception \$e) {\n\
+            echo \"❌ Error: \" . \$e->getMessage() . \"\\n\";\n\
+            exit(1);\n\
+        }\n\
+    " 2>/dev/null; then\n\
         echo "✅ Base de datos conectada, ejecutando migraciones..."\n\
         php artisan migrate --force\n\
         break\n\
@@ -85,8 +96,8 @@ while [ $RETRY_COUNT -lt $MAX_RETRIES ]; do\n\
         RETRY_COUNT=$((RETRY_COUNT + 1))\n\
         echo "⚠️ Intento $RETRY_COUNT/$MAX_RETRIES: No se pudo conectar a la base de datos"\n\
         if [ $RETRY_COUNT -lt $MAX_RETRIES ]; then\n\
-            echo "⏳ Esperando 10 segundos antes del siguiente intento..."\n\
-            sleep 10\n\
+            echo "⏳ Esperando 15 segundos antes del siguiente intento..."\n\
+            sleep 15\n\
         fi\n\
     fi\n\
 done\n\
@@ -98,6 +109,7 @@ if [ $RETRY_COUNT -eq $MAX_RETRIES ]; then\n\
     echo "   DB_DATABASE: $DB_DATABASE"\n\
     echo "   DB_USERNAME: $DB_USERNAME"\n\
     echo "   DB_PORT: $DB_PORT"\n\
+    echo "⚠️ Continuando sin migraciones..."\n\
 fi\n\
 \n\
 # Limpiar y optimizar cachés\n\
