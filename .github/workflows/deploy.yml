@@ -270,7 +270,7 @@ jobs:
             --port 80 \
             --memory 2Gi \
             --cpu 2 \
-            --max-instances 10 \
+            --max-instances 5 \
             --add-cloudsql-instances="${{ secrets.CLOUDSQL_INSTANCE }}" \
             --service-account="${{ secrets.CLOUD_RUN_SA }}" \
             --set-env-vars="$ENV_VARS"
