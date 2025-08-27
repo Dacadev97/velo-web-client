@@ -12,9 +12,12 @@ use App\Livewire\RegistroKiosko;
 use Livewire\Livewire;
 use Illuminate\Support\Facades\Hash;
 use Carbon\Carbon;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 
 class RegistroKioskoTest extends TestCase
 {
+    use RefreshDatabase;
+
     private User $userConMembresiaActiva;
     private User $userConMembresiaVencida;
     private User $userConMembresiaCongelada;
@@ -234,46 +237,51 @@ class RegistroKioskoTest extends TestCase
     public function permite_busqueda_por_diferentes_tipos_documento()
     {
         // Crear usuarios con diferentes tipos de documento
-        $userCedula = User::create([
-            'nombre' => 'Usuario Cédula',
-            'documento' => '55556666',
-            'email' => 'cedula@test.com',
-            'password' => Hash::make('password'),
-            'telefono' => '3001234567',
-            'direccion' => 'Test',
-            'contacto_emergencia' => 'Test',
-            'telefono_emergencia' => '3009876543',
-            'fecha_nacimiento' => '1990-01-01',
-            'tipo_sangre' => 'O+',
-            'is_admin' => false,
-            'tipo_usuario' => 'cliente',
-        ]);
+        $userCedula = User::firstOrCreate(
+            ['documento' => '55556666'],
+            [
+                'nombre' => 'Usuario Cédula',
+                'email' => 'cedula@test.com',
+                'password' => Hash::make('password'),
+                'telefono' => '3001234567',
+                'direccion' => 'Test',
+                'contacto_emergencia' => 'Test',
+                'telefono_emergencia' => '3009876543',
+                'fecha_nacimiento' => '1990-01-01',
+                'tipo_sangre' => 'O+',
+                'is_admin' => false,
+                'tipo_usuario' => 'cliente',
+            ]
+        );
 
-        $userTarjeta = User::create([
-            'nombre' => 'Usuario Tarjeta',
-            'documento' => 'TI87654321',
-            'email' => 'ti@test.com',
-            'password' => Hash::make('password'),
-            'telefono' => '3001234568',
-            'direccion' => 'Test',
-            'contacto_emergencia' => 'Test',
-            'telefono_emergencia' => '3009876544',
-            'fecha_nacimiento' => '1990-01-01',
-            'tipo_sangre' => 'O+',
-            'is_admin' => false,
-            'tipo_usuario' => 'cliente',
-        ]);
+        $userTarjeta = User::firstOrCreate(
+            ['documento' => 'TI87654321'],
+            [
+                'nombre' => 'Usuario Tarjeta',
+                'email' => 'ti@test.com',
+                'password' => Hash::make('password'),
+                'telefono' => '3001234568',
+                'direccion' => 'Test',
+                'contacto_emergencia' => 'Test',
+                'telefono_emergencia' => '3009876544',
+                'fecha_nacimiento' => '1990-01-01',
+                'tipo_sangre' => 'O+',
+                'is_admin' => false,
+                'tipo_usuario' => 'cliente',
+            ]
+        );
 
         // Crear membresías para ambos
         foreach ([$userCedula, $userTarjeta] as $user) {
-            Membresia::create([
-                'user_id' => $user->id,
-                'tipo_membresia_id' => $this->tipoMembresia->id,
-                'fecha_inicio' => now()->subDays(5),
-                'fecha_fin' => now()->addDays(25),
-                'estado' => 'activa',
-                'valor_pagado' => 100000,
-            ]);
+            Membresia::firstOrCreate(
+                ['user_id' => $user->id, 'tipo_membresia_id' => $this->tipoMembresia->id],
+                [
+                    'fecha_inicio' => now()->subDays(5),
+                    'fecha_fin' => now()->addDays(25),
+                    'estado' => 'activa',
+                    'valor_pagado' => 100000,
+                ]
+            );
         }
 
         // Test búsqueda por cédula
@@ -308,20 +316,22 @@ class RegistroKioskoTest extends TestCase
     /** @test */
     public function maneja_usuario_sin_membresia()
     {
-        $userSinMembresia = User::create([
-            'nombre' => 'Sin Membresía',
-            'documento' => '11111111',
-            'email' => 'sinmembresia@test.com',
-            'password' => Hash::make('password'),
-            'telefono' => '3001111111',
-            'direccion' => 'Test',
-            'contacto_emergencia' => 'Test',
-            'telefono_emergencia' => '3009111111',
-            'fecha_nacimiento' => '1990-01-01',
-            'tipo_sangre' => 'O+',
-            'is_admin' => false,
-            'tipo_usuario' => 'cliente',
-        ]);
+        $userSinMembresia = User::firstOrCreate(
+            ['documento' => '11111111'],
+            [
+                'nombre' => 'Sin Membresía',
+                'email' => 'sinmembresia@test.com',
+                'password' => Hash::make('password'),
+                'telefono' => '3001111111',
+                'direccion' => 'Test',
+                'contacto_emergencia' => 'Test',
+                'telefono_emergencia' => '3009111111',
+                'fecha_nacimiento' => '1990-01-01',
+                'tipo_sangre' => 'O+',
+                'is_admin' => false,
+                'tipo_usuario' => 'cliente',
+            ]
+        );
 
         Livewire::test(RegistroKiosko::class)
             ->set('documento', $userSinMembresia->documento)
@@ -348,80 +358,89 @@ class RegistroKioskoTest extends TestCase
     private function createTestUsers(): void
     {
         // Usuario con membresía activa
-        $this->userConMembresiaActiva = User::create([
-            'nombre' => 'Juan Activo',
-            'documento' => '12345678',
-            'email' => 'activo@test.com',
-            'password' => Hash::make('password'),
-            'telefono' => '3001234567',
-            'direccion' => 'Calle 123',
-            'contacto_emergencia' => 'María Pérez',
-            'telefono_emergencia' => '3009876543',
-            'fecha_nacimiento' => '1990-01-01',
-            'tipo_sangre' => 'O+',
-            'is_admin' => false,
-            'tipo_usuario' => 'cliente',
-        ]);
+        $this->userConMembresiaActiva = User::firstOrCreate(
+            ['documento' => '12345678'],
+            [
+                'nombre' => 'Juan Activo',
+                'email' => 'activo@test.com',
+                'password' => Hash::make('password'),
+                'telefono' => '3001234567',
+                'direccion' => 'Calle 123',
+                'contacto_emergencia' => 'María Pérez',
+                'telefono_emergencia' => '3009876543',
+                'fecha_nacimiento' => '1990-01-01',
+                'tipo_sangre' => 'O+',
+                'is_admin' => false,
+                'tipo_usuario' => 'cliente',
+            ]
+        );
 
-        Membresia::create([
-            'user_id' => $this->userConMembresiaActiva->id,
-            'tipo_membresia_id' => $this->tipoMembresia->id,
-            'fecha_inicio' => now()->subDays(5),
-            'fecha_fin' => now()->addDays(25),
-            'estado' => 'activa',
-            'valor_pagado' => 100000,
-        ]);
+        Membresia::firstOrCreate(
+            ['user_id' => $this->userConMembresiaActiva->id, 'tipo_membresia_id' => $this->tipoMembresia->id],
+            [
+                'fecha_inicio' => now()->subDays(5),
+                'fecha_fin' => now()->addDays(25),
+                'estado' => 'activa',
+                'valor_pagado' => 100000,
+            ]
+        );
 
         // Usuario con membresía vencida
-        $this->userConMembresiaVencida = User::create([
-            'nombre' => 'Pedro Vencido',
-            'documento' => '87654321',
-            'email' => 'vencido@test.com',
-            'password' => Hash::make('password'),
-            'telefono' => '3007654321',
-            'direccion' => 'Calle 456',
-            'contacto_emergencia' => 'Ana López',
-            'telefono_emergencia' => '3009876544',
-            'fecha_nacimiento' => '1985-05-15',
-            'tipo_sangre' => 'A+',
-            'is_admin' => false,
-            'tipo_usuario' => 'cliente',
-        ]);
+        $this->userConMembresiaVencida = User::firstOrCreate(
+            ['documento' => '87654321'],
+            [
+                'nombre' => 'Pedro Vencido',
+                'email' => 'vencido@test.com',
+                'password' => Hash::make('password'),
+                'telefono' => '3007654321',
+                'direccion' => 'Calle 456',
+                'contacto_emergencia' => 'Ana López',
+                'telefono_emergencia' => '3009876544',
+                'fecha_nacimiento' => '1985-05-15',
+                'tipo_sangre' => 'A+',
+                'is_admin' => false,
+                'tipo_usuario' => 'cliente',
+            ]
+        );
 
-        Membresia::create([
-            'user_id' => $this->userConMembresiaVencida->id,
-            'tipo_membresia_id' => $this->tipoMembresia->id,
-            'fecha_inicio' => now()->subDays(35),
-            'fecha_fin' => now()->subDays(5),
-            'estado' => 'activa',
-            'valor_pagado' => 100000,
-        ]);
+        Membresia::firstOrCreate(
+            ['user_id' => $this->userConMembresiaVencida->id, 'tipo_membresia_id' => $this->tipoMembresia->id],
+            [
+                'fecha_inicio' => now()->subDays(35),
+                'fecha_fin' => now()->subDays(5),
+                'estado' => 'activa',
+                'valor_pagado' => 100000,
+            ]
+        );
 
         // Usuario con membresía congelada
-        $this->userConMembresiaCongelada = User::create([
-            'nombre' => 'Luis Congelado',
-            'documento' => '11223344',
-            'email' => 'congelado@test.com',
-            'password' => Hash::make('password'),
-            'telefono' => '3001122334',
-            'direccion' => 'Calle 789',
-            'contacto_emergencia' => 'Carmen Silva',
-            'telefono_emergencia' => '3009876545',
-            'fecha_nacimiento' => '1992-08-22',
-            'tipo_sangre' => 'B+',
-            'is_admin' => false,
-            'tipo_usuario' => 'cliente',
-        ]);
+        $this->userConMembresiaCongelada = User::firstOrCreate(
+            ['documento' => '11223344'],
+            [
+                'nombre' => 'Luis Congelado',
+                'email' => 'congelado@test.com',
+                'password' => Hash::make('password'),
+                'telefono' => '3001122334',
+                'direccion' => 'Calle 789',
+                'contacto_emergencia' => 'Carmen Silva',
+                'telefono_emergencia' => '3009876545',
+                'fecha_nacimiento' => '1992-08-22',
+                'tipo_sangre' => 'B+',
+                'is_admin' => false,
+                'tipo_usuario' => 'cliente',
+            ]
+        );
 
-        Membresia::create([
-            'user_id' => $this->userConMembresiaCongelada->id,
-            'tipo_membresia_id' => $this->tipoMembresia->id,
-            'fecha_inicio' => now()->subDays(10),
-            'fecha_fin' => now()->addDays(20),
-            'estado' => 'activa',
-            'valor_pagado' => 100000,
-            'fecha_congelacion' => now()->subDays(3),
-            'motivo_congelacion' => 'Viaje',
-        ]);
+        Membresia::firstOrCreate(
+            ['user_id' => $this->userConMembresiaCongelada->id, 'tipo_membresia_id' => $this->tipoMembresia->id],
+            [
+                'fecha_inicio' => now()->subDays(10),
+                'fecha_fin' => now()->addDays(20),
+                'estado' => 'activa',
+                'valor_pagado' => 100000,
+                'fecha_congelacion' => now()->subDays(3),
+                'motivo_congelacion' => 'Viaje',
+            ]
+        );
     }
 }
