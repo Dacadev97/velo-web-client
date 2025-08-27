@@ -41,8 +41,39 @@ class MembresiaResource extends Resource
                     ->schema([
                         Forms\Components\Select::make('user_id')
                             ->label('Usuario')
-                            ->relationship('usuario', 'nombre')
+                            ->options(function (string $search = '') {
+                                // Si la búsqueda tiene menos de 2 caracteres, no buscar
+                                if (strlen($search) < 2) {
+                                    return User::query()
+                                        ->limit(20)
+                                        ->pluck('nombre', 'id')
+                                        ->toArray();
+                                }
+
+                                return User::query()
+                                    ->where(function ($query) use ($search) {
+                                        // Búsqueda exacta por nombre (prioridad alta)
+                                        $query->where('nombre', 'like', $search . '%')
+                                            // Búsqueda contiene en nombre
+                                            ->orWhere('nombre', 'like', '%' . $search . '%');
+                                    })
+                                    ->orderByRaw("
+                                        CASE 
+                                            WHEN nombre LIKE ? THEN 1
+                                            WHEN nombre LIKE ? THEN 2
+                                            ELSE 3
+                                        END
+                                    ", [
+                                        $search . '%',           // Nombres que empiecen con la búsqueda
+                                        '%' . $search . '%'      // Nombres que contengan la búsqueda
+                                    ])
+                                    ->orderBy('nombre')
+                                    ->limit(50)
+                                    ->pluck('nombre', 'id')
+                                    ->toArray();
+                            })
                             ->searchable()
+                            ->searchPrompt('Buscar por nombre...')
                             ->required()
                             ->live()
                             ->afterStateUpdated(function (Forms\Set $set, Forms\Get $get, $state) {
@@ -421,7 +452,7 @@ class MembresiaResource extends Resource
                                     ->body("Hay {$activasCount} membresía(s) activa(s) seleccionada(s). Solo se pueden eliminar membresías vencidas o inactivas.")
                                     ->danger()
                                     ->send();
-                                
+
                                 $action->halt();
                             }
                         })
