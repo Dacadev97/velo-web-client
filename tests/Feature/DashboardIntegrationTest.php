@@ -3,19 +3,20 @@
 namespace Tests\Feature;
 
 use Tests\TestCase;
-use Tests\Concerns\UsesInMemoryDatabase;
 use App\Models\User;
 use App\Models\Membresia;
 use App\Models\Ingreso;
 use App\Models\TipoMembresia;
 use App\Models\Configuracion;
 use App\Livewire\EstadisticasGimnasio;
+use Livewire\Livewire;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Carbon\Carbon;
 
 class DashboardIntegrationTest extends TestCase
 {
-    use UsesInMemoryDatabase;
+    use RefreshDatabase;
 
     private array $testUsers = [];
     private TipoMembresia $tipoMembresia;
