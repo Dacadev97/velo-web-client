@@ -15,6 +15,9 @@ class EstadisticasGimnasio extends BaseWidget
     {
         $usuariosTotal = User::where('is_admin', false)->count();
         $membresiaActivas = Membresia::activas()->count();
+        $usuariosConMembresiaActiva = User::whereHas('membresias', function ($query) {
+            $query->activas();
+        })->where('is_admin', false)->count();
         $ingresosHoy = Ingreso::hoy()->count();
         $aforoMaximo = Configuracion::obtener('aforo_maximo', 50);
         $membresiasPorVencer = Membresia::proximasAVencer(7)->count();
@@ -61,10 +64,10 @@ class EstadisticasGimnasio extends BaseWidget
                 ->color($this->getInactivasColor($membresiasInactivas, $membresiaActivas)),
 
             // 📊 MONITOREO OPERACIONAL
-            Stat::make('Aforo Actual', $ingresosHoy . ' / ' . $membresiaActivas)
-                ->description('Ingresos hoy vs membresías activas')
+            Stat::make('Aforo Actual', $ingresosHoy . ' / ' . $usuariosConMembresiaActiva)
+                ->description('Ingresos hoy vs usuarios con membresía activa')
                 ->descriptionIcon('heroicon-m-arrow-right-on-rectangle')
-                ->color($this->getAforoColor($ingresosHoy, $membresiaActivas, $aforoMaximo)),
+                ->color($this->getAforoColor($ingresosHoy, $usuariosConMembresiaActiva, $aforoMaximo)),
 
             Stat::make('Ingresos Esta Semana', $ingresosEstaSemana)
                 ->description($this->getTendenciaSemanal($ingresosEstaSemana, $ingresosSemanaAnterior))
@@ -93,15 +96,15 @@ class EstadisticasGimnasio extends BaseWidget
     /**
      * Calcula el color del indicador de aforo basado en múltiples factores
      */
-    private function getAforoColor(int $ingresosHoy, int $membresiaActivas, int $aforoMaximo): string
+    private function getAforoColor(int $ingresosHoy, int $usuariosConMembresiaActiva, int $aforoMaximo): string
     {
-        // Si no hay membresías activas, mostrar neutral
-        if ($membresiaActivas === 0) {
+        // Si no hay usuarios con membresía activa, mostrar neutral
+        if ($usuariosConMembresiaActiva === 0) {
             return 'gray';
         }
 
-        // Calcular porcentaje de ocupación vs membresías activas
-        $porcentajeVsMembresías = ($ingresosHoy / $membresiaActivas) * 100;
+        // Calcular porcentaje de ocupación vs usuarios con membresía activa
+        $porcentajeVsUsuarios = ($ingresosHoy / $usuariosConMembresiaActiva) * 100;
 
         // Calcular porcentaje vs aforo máximo
         $porcentajeVsAforo = ($ingresosHoy / $aforoMaximo) * 100;
@@ -111,9 +114,9 @@ class EstadisticasGimnasio extends BaseWidget
             return 'danger';  // Rojo: Cerca del límite físico
         } elseif ($porcentajeVsAforo >= 80) {
             return 'warning'; // Amarillo: Alto aforo
-        } elseif ($porcentajeVsMembresías >= 60) {
+        } elseif ($porcentajeVsUsuarios >= 60) {
             return 'success'; // Verde: Buena participación
-        } elseif ($porcentajeVsMembresías >= 30) {
+        } elseif ($porcentajeVsUsuarios >= 30) {
             return 'info';    // Azul: Participación moderada
         } else {
             return 'gray';    // Gris: Baja participación
@@ -154,14 +157,16 @@ class EstadisticasGimnasio extends BaseWidget
     }
 
     /**
-     * Obtiene las membresías activas sin ingresos en los últimos 7 días
+     * Obtiene los usuarios con membresías activas sin ingresos en los últimos 7 días
      */
     private function getMembresiasInactivas(): int
     {
         $hace7Dias = now()->subDays(7);
 
-        // Obtener IDs de usuarios con membresías activas
-        $usuariosConMembresiasActivas = Membresia::activas()->pluck('user_id');
+        // Obtener IDs de usuarios con membresías activas (excluyendo admins)
+        $usuariosConMembresiasActivas = User::whereHas('membresias', function ($query) {
+            $query->activas();
+        })->where('is_admin', false)->pluck('id');
 
         // Obtener IDs de usuarios que han ingresado en los últimos 7 días
         $usuariosConIngresosRecientes = Ingreso::where('fecha', '>=', $hace7Dias)
