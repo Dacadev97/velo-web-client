@@ -347,11 +347,25 @@ class EstadisticasGimnasio extends BaseWidget
     {
         $hace7Dias = now()->subDays(7);
 
-        $ingresosPorHora = Ingreso::where('fecha', '>=', $hace7Dias)
-            ->selectRaw('EXTRACT(HOUR FROM hora) as hora_extraida, COUNT(*) as total')
-            ->groupByRaw('EXTRACT(HOUR FROM hora)')
-            ->orderBy('total', 'desc')
-            ->first();
+        // Detectar tipo de base de datos para usar la sintaxis correcta
+        $driver = config('database.default');
+        $connection = config("database.connections.{$driver}.driver");
+
+        if ($connection === 'sqlite') {
+            // SQLite: usar strftime
+            $ingresosPorHora = Ingreso::where('fecha', '>=', $hace7Dias)
+                ->selectRaw('strftime("%H", hora) as hora_extraida, COUNT(*) as total')
+                ->groupByRaw('strftime("%H", hora)')
+                ->orderBy('total', 'desc')
+                ->first();
+        } else {
+            // PostgreSQL: usar EXTRACT
+            $ingresosPorHora = Ingreso::where('fecha', '>=', $hace7Dias)
+                ->selectRaw('EXTRACT(HOUR FROM hora) as hora_extraida, COUNT(*) as total')
+                ->groupByRaw('EXTRACT(HOUR FROM hora)')
+                ->orderBy('total', 'desc')
+                ->first();
+        }
 
         if (!$ingresosPorHora) {
             return 'Sin datos';
@@ -376,11 +390,25 @@ class EstadisticasGimnasio extends BaseWidget
             return 0;
         }
 
-        $ingresosPorHora = Ingreso::where('fecha', '>=', $hace7Dias)
-            ->selectRaw('EXTRACT(HOUR FROM hora) as hora_extraida, COUNT(*) as total')
-            ->groupByRaw('EXTRACT(HOUR FROM hora)')
-            ->orderBy('total', 'desc')
-            ->first();
+        // Detectar tipo de base de datos para usar la sintaxis correcta
+        $driver = config('database.default');
+        $connection = config("database.connections.{$driver}.driver");
+
+        if ($connection === 'sqlite') {
+            // SQLite: usar strftime
+            $ingresosPorHora = Ingreso::where('fecha', '>=', $hace7Dias)
+                ->selectRaw('strftime("%H", hora) as hora_extraida, COUNT(*) as total')
+                ->groupByRaw('strftime("%H", hora)')
+                ->orderBy('total', 'desc')
+                ->first();
+        } else {
+            // PostgreSQL: usar EXTRACT
+            $ingresosPorHora = Ingreso::where('fecha', '>=', $hace7Dias)
+                ->selectRaw('EXTRACT(HOUR FROM hora) as hora_extraida, COUNT(*) as total')
+                ->groupByRaw('EXTRACT(HOUR FROM hora)')
+                ->orderBy('total', 'desc')
+                ->first();
+        }
 
         if (!$ingresosPorHora) {
             return 0;

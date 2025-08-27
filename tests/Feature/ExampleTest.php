@@ -49,6 +49,7 @@ class ExampleTest extends TestCase
         $this->assertNotNull(config('app.env'), 'App environment should be configured');
 
         // Verificar que la base de datos está configurada
-        $this->assertEquals('pgsql', config('database.default'), 'Database should be pgsql for tests');
+        $dbConnection = config('database.default');
+        $this->assertContains($dbConnection, ['pgsql', 'sqlite'], 'Database should be pgsql (CI/CD) or sqlite (local tests)');
     }
 }
