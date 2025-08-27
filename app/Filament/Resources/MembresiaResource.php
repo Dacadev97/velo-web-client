@@ -41,39 +41,34 @@ class MembresiaResource extends Resource
                     ->schema([
                         Forms\Components\Select::make('user_id')
                             ->label('Usuario')
-                            ->options(function (string $search = '') {
-                                // Si la búsqueda tiene menos de 2 caracteres, no buscar
-                                if (strlen($search) < 2) {
-                                    return User::query()
-                                        ->limit(20)
-                                        ->pluck('nombre', 'id')
-                                        ->toArray();
+                            ->relationship('usuario', 'nombre')
+                            ->searchable()
+                            ->getSearchResultsUsing(function (string $search) {
+                                // Solo buscar si hay al menos 1 carácter
+                                if (strlen($search) < 1) {
+                                    return [];
                                 }
 
+                                $search = trim($search);
+
+                                // Búsqueda inteligente: cada palabra por separado
+                                $palabras = explode(' ', $search);
+
                                 return User::query()
-                                    ->where(function ($query) use ($search) {
-                                        // Búsqueda exacta por nombre (prioridad alta)
-                                        $query->where('nombre', 'like', $search . '%')
-                                            // Búsqueda contiene en nombre
-                                            ->orWhere('nombre', 'like', '%' . $search . '%');
+                                    ->where(function ($query) use ($palabras) {
+                                        foreach ($palabras as $palabra) {
+                                            if (strlen(trim($palabra)) > 0) {
+                                                $query->where('nombre', 'ilike', '%' . trim($palabra) . '%');
+                                            }
+                                        }
                                     })
-                                    ->orderByRaw("
-                                        CASE 
-                                            WHEN nombre LIKE ? THEN 1
-                                            WHEN nombre LIKE ? THEN 2
-                                            ELSE 3
-                                        END
-                                    ", [
-                                        $search . '%',           // Nombres que empiecen con la búsqueda
-                                        '%' . $search . '%'      // Nombres que contengan la búsqueda
-                                    ])
                                     ->orderBy('nombre')
                                     ->limit(50)
                                     ->pluck('nombre', 'id')
                                     ->toArray();
                             })
-                            ->searchable()
-                            ->searchPrompt('Buscar por nombre...')
+                            ->searchPrompt('Escriba para buscar usuario...')
+                            ->noSearchResultsMessage('No se encontraron usuarios')
                             ->required()
                             ->live()
                             ->afterStateUpdated(function (Forms\Set $set, Forms\Get $get, $state) {

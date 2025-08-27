@@ -238,7 +238,19 @@ jobs:
           echo "🔧 Variables de entorno configuradas:"
           echo "$ENV_VARS" | tr ',' '\n' | grep -E "(DB_HOST|DB_DATABASE|DB_USERNAME|DB_PASSWORD|APP_KEY)" | sed 's/=/: /'
 
-          echo "🚚 Desplegando Cloud Run Job para migraciones + seed..."
+          # Verificar si es el primer despliegue
+          echo "🔍 Verificando si es primer despliegue..."
+          if gcloud run services describe velo-web --region us-central1 --format="value(status.url)" > /dev/null 2>&1; then
+            echo "📦 Servicio existente detectado - Solo migraciones"
+            MIGRATE_COMMAND="artisan,migrate,--force"
+            JOB_DESCRIPTION="migraciones"
+          else
+            echo "🆕 Primer despliegue detectado - Migraciones + seeders"
+            MIGRATE_COMMAND="artisan,migrate,--force,--seed"
+            JOB_DESCRIPTION="migraciones + seeders"
+          fi
+
+          echo "🚚 Desplegando Cloud Run Job para $JOB_DESCRIPTION..."
           gcloud run jobs deploy velo-web-migrate \
             --image $REGISTRY/${{ secrets.GCP_PROJECT_ID }}/$IMAGE:${{ github.sha }} \
             --region us-central1 \
@@ -249,12 +261,12 @@ jobs:
             --set-cloudsql-instances="${{ secrets.CLOUDSQL_INSTANCE }}" \
             --service-account="${{ secrets.CLOUD_RUN_SA }}" \
             --set-env-vars="$ENV_VARS" \
-            --command=php --args="artisan,migrate,--force,--seed"
+            --command=php --args="$MIGRATE_COMMAND"
 
-          echo "▶️ Ejecutando migraciones + seed..."
+          echo "▶️ Ejecutando $JOB_DESCRIPTION..."
           gcloud run jobs execute velo-web-migrate --region us-central1 --wait || true
 
-          echo "✅ Migraciones ejecutadas (o ya aplicadas)"
+          echo "✅ $JOB_DESCRIPTION ejecutadas"
 
           # Guardar variables de entorno para el siguiente paso
           echo "ENV_VARS=$ENV_VARS" >> $GITHUB_ENV
