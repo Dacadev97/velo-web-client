@@ -34,7 +34,7 @@ class EstadisticasGimnasio extends BaseWidget
 
         return [
             // 🎯 CRÍTICOS PARA EL NEGOCIO
-            Stat::make('Revenue Este Mes', '$' . number_format($revenueEsteMes, 0, ',', '.'))
+            Stat::make('Recaudo Este Mes', '$' . number_format($revenueEsteMes, 0, ',', '.'))
                 ->description($this->getRevenueTendencia($revenueEsteMes, $revenueMesAnterior))
                 ->descriptionIcon($this->getRevenueIcon($revenueEsteMes, $revenueMesAnterior))
                 ->color($this->getRevenueColor($revenueEsteMes, $revenueMesAnterior)),
