@@ -8,7 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 class TranslationTest extends TestCase
 {
-    use RefreshDatabase;
+    // Removido RefreshDatabase para tests que no lo necesitan
 
     /** @test */
     public function aplicacion_esta_configurada_en_espanol()
