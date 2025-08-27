@@ -28,47 +28,59 @@ class RegistroKioskoTest extends TestCase
         $this->artisan('migrate');
 
         // Configuraciones necesarias para el kiosko
-        Configuracion::create([
-            'clave' => 'kiosko_mensaje_bienvenida',
-            'valor' => '¡Hola {nombre}!\n\nBienvenido al Club Velocce\nDisfruta tu entrenamiento',
-            'descripcion' => 'Mensaje de bienvenida del kiosko',
-            'tipo' => 'text',
-        ]);
+        Configuracion::firstOrCreate(
+            ['clave' => 'kiosko_mensaje_bienvenida'],
+            [
+                'valor' => '¡Hola {nombre}!\n\nBienvenido al Club Velocce\nDisfruta tu entrenamiento',
+                'descripcion' => 'Mensaje de bienvenida del kiosko',
+                'tipo' => 'text',
+            ]
+        );
 
-        Configuracion::create([
-            'clave' => 'kiosko_mensaje_membresia_vencida',
-            'valor' => 'Tu membresía venció el {fecha}.\n\nPor favor renueva tu membresía en recepción para continuar disfrutando nuestros servicios.',
-            'descripcion' => 'Mensaje de membresía vencida',
-            'tipo' => 'text',
-        ]);
+        Configuracion::firstOrCreate(
+            ['clave' => 'kiosko_mensaje_membresia_vencida'],
+            [
+                'valor' => 'Tu membresía venció el {fecha}.\n\nPor favor renueva tu membresía en recepción para continuar disfrutando nuestros servicios.',
+                'descripcion' => 'Mensaje de membresía vencida',
+                'tipo' => 'text',
+            ]
+        );
 
-        Configuracion::create([
-            'clave' => 'kiosko_mensaje_usuario_no_encontrado',
-            'valor' => 'No se encontró un usuario registrado con el documento ingresado.\n\nPor favor verifica el número o contacta a recepción.',
-            'descripcion' => 'Mensaje de usuario no encontrado',
-            'tipo' => 'text',
-        ]);
+        Configuracion::firstOrCreate(
+            ['clave' => 'kiosko_mensaje_usuario_no_encontrado'],
+            [
+                'valor' => 'No se encontró un usuario registrado con el documento ingresado.\n\nPor favor verifica el número o contacta a recepción.',
+                'descripcion' => 'Mensaje de usuario no encontrado',
+                'tipo' => 'text',
+            ]
+        );
 
-        Configuracion::create([
-            'clave' => 'kiosko_mensaje_membresia_reactivada',
-            'valor' => '¡Tu membresía ha sido reactivada automáticamente!\n\n¡Hola {nombre}!\nBienvenido de vuelta al Club Velocce',
-            'descripcion' => 'Mensaje de reactivación automática',
-            'tipo' => 'text',
-        ]);
+        Configuracion::firstOrCreate(
+            ['clave' => 'kiosko_mensaje_membresia_reactivada'],
+            [
+                'valor' => '¡Tu membresía ha sido reactivada automáticamente!\n\n¡Hola {nombre}!\nBienvenido de vuelta al Club Velocce',
+                'descripcion' => 'Mensaje de reactivación automática',
+                'tipo' => 'text',
+            ]
+        );
 
-        Configuracion::create([
-            'clave' => 'kiosko_mensaje_sin_membresia',
-            'valor' => 'No tienes una membresía activa.\n\nPor favor acércate a recepción para adquirir tu membresía.',
-            'descripcion' => 'Mensaje sin membresía',
-            'tipo' => 'text',
-        ]);
+        Configuracion::firstOrCreate(
+            ['clave' => 'kiosko_mensaje_sin_membresia'],
+            [
+                'valor' => 'No tienes una membresía activa.\n\nPor favor acércate a recepción para adquirir tu membresía.',
+                'descripcion' => 'Mensaje sin membresía',
+                'tipo' => 'text',
+            ]
+        );
 
-        Configuracion::create([
-            'clave' => 'aforo_maximo',
-            'valor' => '50',
-            'descripcion' => 'Aforo máximo del gimnasio',
-            'tipo' => 'number',
-        ]);
+        Configuracion::firstOrCreate(
+            ['clave' => 'aforo_maximo'],
+            [
+                'valor' => '50',
+                'descripcion' => 'Aforo máximo del gimnasio',
+                'tipo' => 'number',
+            ]
+        );
 
         $this->tipoMembresia = TipoMembresia::create([
             'nombre' => 'Mensual',

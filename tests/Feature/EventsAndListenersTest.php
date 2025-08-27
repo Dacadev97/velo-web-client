@@ -37,29 +37,37 @@ class EventsAndListenersTest extends TestCase
         $this->artisan('migrate');
 
         // Configurar mensajes de WhatsApp
-        Configuracion::create([
-            'clave' => 'whatsapp_token',
-            'valor' => 'test_token',
-            'tipo' => 'text',
-        ]);
+        Configuracion::firstOrCreate(
+            ['clave' => 'whatsapp_token'],
+            [
+                'valor' => 'test_token',
+                'tipo' => 'text',
+            ]
+        );
 
-        Configuracion::create([
-            'clave' => 'whatsapp_phone_id',
-            'valor' => 'test_phone_id',
-            'tipo' => 'text',
-        ]);
+        Configuracion::firstOrCreate(
+            ['clave' => 'whatsapp_phone_id'],
+            [
+                'valor' => 'test_phone_id',
+                'tipo' => 'text',
+            ]
+        );
 
-        Configuracion::create([
-            'clave' => 'mensaje_bienvenida_whatsapp',
-            'valor' => '¡Bienvenido {{nombre}} al Gimnasio Velocce! Tu registro ha sido exitoso.',
-            'tipo' => 'text',
-        ]);
+        Configuracion::firstOrCreate(
+            ['clave' => 'mensaje_bienvenida_whatsapp'],
+            [
+                'valor' => '¡Bienvenido {{nombre}} al Gimnasio Velocce! Tu registro ha sido exitoso.',
+                'tipo' => 'text',
+            ]
+        );
 
-        Configuracion::create([
-            'clave' => 'mensaje_membresia_activada',
-            'valor' => 'Hola {{nombre}}, tu membresía {{tipo}} ha sido activada. ¡Disfruta tu entrenamiento!',
-            'tipo' => 'text',
-        ]);
+        Configuracion::firstOrCreate(
+            ['clave' => 'mensaje_membresia_activada'],
+            [
+                'valor' => 'Hola {{nombre}}, tu membresía {{tipo}} ha sido activada. ¡Disfruta tu entrenamiento!',
+                'tipo' => 'text',
+            ]
+        );
 
         $this->user = User::create([
             'nombre' => 'Juan Pérez',
