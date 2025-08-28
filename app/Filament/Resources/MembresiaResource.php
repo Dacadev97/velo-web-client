@@ -279,7 +279,24 @@ class MembresiaResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('usuario.nombre')
                     ->label('Usuario')
-                    ->searchable()
+                    ->searchable(query: function (Builder $query, string $search): Builder {
+                        return $query->whereHas('usuario', function (Builder $query) use ($search) {
+                            $query->where(function (Builder $query) use ($search) {
+                                // Búsqueda exacta
+                                $query->whereRaw('LOWER(nombre) LIKE ?', ['%' . strtolower($search) . '%'])
+                                    ->orWhereRaw('LOWER(documento) LIKE ?', ['%' . strtolower($search) . '%'])
+                                    ->orWhereRaw('LOWER(telefono) LIKE ?', ['%' . strtolower($search) . '%']);
+
+                                // Búsqueda por palabras individuales del nombre
+                                $palabras = explode(' ', strtolower($search));
+                                foreach ($palabras as $palabra) {
+                                    if (strlen(trim($palabra)) > 0) {
+                                        $query->orWhereRaw('LOWER(nombre) LIKE ?', ['%' . trim($palabra) . '%']);
+                                    }
+                                }
+                            });
+                        });
+                    })
                     ->sortable(),
                 Tables\Columns\TextColumn::make('usuario.documento')
                     ->label('Documento')

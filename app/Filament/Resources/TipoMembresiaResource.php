@@ -73,7 +73,20 @@ class TipoMembresiaResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('nombre')
-                    ->searchable()
+                    ->searchable(query: function (Builder $query, string $search): Builder {
+                        return $query->where(function (Builder $query) use ($search) {
+                            // Búsqueda exacta
+                            $query->whereRaw('LOWER(nombre) LIKE ?', ['%' . strtolower($search) . '%']);
+
+                            // Búsqueda por palabras individuales
+                            $palabras = explode(' ', strtolower($search));
+                            foreach ($palabras as $palabra) {
+                                if (strlen(trim($palabra)) > 0) {
+                                    $query->orWhereRaw('LOWER(nombre) LIKE ?', ['%' . trim($palabra) . '%']);
+                                }
+                            }
+                        });
+                    })
                     ->sortable(),
                 Tables\Columns\TextColumn::make('duracion_dias')
                     ->label('Duración')

@@ -178,4 +178,29 @@ class User extends Authenticatable implements FilamentUser
     {
         return $this->ingresos()->whereDate('fecha', today())->first();
     }
+
+    // Scope para búsqueda personalizada
+    public function scopeSearch($query, $search)
+    {
+        if (empty($search)) {
+            return $query;
+        }
+
+        $search = trim($search);
+
+        return $query->where(function ($query) use ($search) {
+            // Búsqueda exacta
+            $query->whereRaw('LOWER(nombre) LIKE ?', ['%' . strtolower($search) . '%'])
+                ->orWhereRaw('LOWER(documento) LIKE ?', ['%' . strtolower($search) . '%'])
+                ->orWhereRaw('LOWER(telefono) LIKE ?', ['%' . strtolower($search) . '%']);
+
+            // Búsqueda por palabras individuales del nombre
+            $palabras = explode(' ', strtolower($search));
+            foreach ($palabras as $palabra) {
+                if (strlen(trim($palabra)) > 0) {
+                    $query->orWhereRaw('LOWER(nombre) LIKE ?', ['%' . trim($palabra) . '%']);
+                }
+            }
+        });
+    }
 }

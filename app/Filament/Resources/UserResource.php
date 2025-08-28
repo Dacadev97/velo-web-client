@@ -139,9 +139,25 @@ class UserResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn(Builder $query) => $query->with(['grupoFamiliar', 'convenio']))
             ->columns([
                 Tables\Columns\TextColumn::make('nombre')
-                    ->searchable()
+                    ->searchable(query: function (Builder $query, string $search): Builder {
+                        return $query->where(function (Builder $query) use ($search) {
+                            // Búsqueda exacta
+                            $query->whereRaw('LOWER(nombre) LIKE ?', ['%' . strtolower($search) . '%'])
+                                ->orWhereRaw('LOWER(documento) LIKE ?', ['%' . strtolower($search) . '%'])
+                                ->orWhereRaw('LOWER(telefono) LIKE ?', ['%' . strtolower($search) . '%']);
+
+                            // Búsqueda por palabras individuales del nombre
+                            $palabras = explode(' ', strtolower($search));
+                            foreach ($palabras as $palabra) {
+                                if (strlen(trim($palabra)) > 0) {
+                                    $query->orWhereRaw('LOWER(nombre) LIKE ?', ['%' . trim($palabra) . '%']);
+                                }
+                            }
+                        });
+                    })
                     ->sortable(),
                 Tables\Columns\TextColumn::make('documento')
                     ->searchable()
@@ -175,6 +191,11 @@ class UserResource extends Resource
                 Tables\Filters\TernaryFilter::make('is_admin')
                     ->label('Es Administrador'),
             ])
+            ->filtersFormColumns(1)
+            ->persistFiltersInSession()
+
+
+
             ->actions([
                 Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),
@@ -262,6 +283,8 @@ class UserResource extends Resource
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
             ])
+
+
             ->emptyStateActions([
                 Tables\Actions\CreateAction::make(),
             ]);

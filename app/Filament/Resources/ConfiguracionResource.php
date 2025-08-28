@@ -98,7 +98,22 @@ class ConfiguracionResource extends Resource
         return $table
             ->columns([
                 Tables\Columns\TextColumn::make('clave')
-                    ->searchable()
+                    ->searchable(query: function (Builder $query, string $search): Builder {
+                        return $query->where(function (Builder $query) use ($search) {
+                            // Búsqueda exacta
+                            $query->whereRaw('LOWER(clave) LIKE ?', ['%' . strtolower($search) . '%'])
+                                ->orWhereRaw('LOWER(descripcion) LIKE ?', ['%' . strtolower($search) . '%']);
+
+                            // Búsqueda por palabras individuales
+                            $palabras = explode(' ', strtolower($search));
+                            foreach ($palabras as $palabra) {
+                                if (strlen(trim($palabra)) > 0) {
+                                    $query->orWhereRaw('LOWER(clave) LIKE ?', ['%' . trim($palabra) . '%'])
+                                        ->orWhereRaw('LOWER(descripcion) LIKE ?', ['%' . trim($palabra) . '%']);
+                                }
+                            }
+                        });
+                    })
                     ->sortable(),
                 Tables\Columns\TextColumn::make('descripcion')
                     ->limit(50)
