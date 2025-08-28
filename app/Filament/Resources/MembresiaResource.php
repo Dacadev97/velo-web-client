@@ -8,6 +8,7 @@ use App\Models\Membresia;
 use App\Models\User;
 use App\Models\TipoMembresia;
 use App\Models\GrupoFamiliar;
+use App\Models\Convenio;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -86,7 +87,7 @@ class MembresiaResource extends Resource
                                         // Recalcular precio si ya hay tipo seleccionado
                                         $tipoId = $get('tipo_membresia_id');
                                         if ($tipoId) {
-                                            static::calcularPrecioConDescuentos($set, $get, $tipoId, $usuario);
+                                            static::calcularPrecioConDescuentos($set, $get, $tipoId);
                                         }
                                     }
                                 } else {
@@ -108,16 +109,25 @@ class MembresiaResource extends Resource
                                 if ($state) {
                                     $tipo = TipoMembresia::find($state);
                                     if ($tipo) {
-                                        // Obtener usuario para calcular descuentos
-                                        $userId = $get('user_id');
-                                        $usuario = $userId ? User::with(['grupoFamiliar', 'convenio'])->find($userId) : null;
+                                        static::calcularPrecioConDescuentos($set, $get, $state);
 
-                                        static::calcularPrecioConDescuentos($set, $get, $state, $usuario);
-
+                                        // Establecer fecha_inicio si no está definida
                                         if (!$get('fecha_inicio')) {
                                             $fechaInicio = now();
                                             $set('fecha_inicio', $fechaInicio);
-                                            $set('fecha_fin', $fechaInicio->copy()->addDays($tipo->duracion_dias));
+                                        }
+
+                                        // Calcular fecha_fin basándose en la fecha_inicio y duración del tipo
+                                        $fechaInicio = $get('fecha_inicio');
+                                        if ($fechaInicio) {
+                                            $fechaInicio = Carbon::parse($fechaInicio);
+                                            $fechaFin = static::calcularFechaFin($tipo, $fechaInicio);
+                                            $set('fecha_fin', $fechaFin->format('Y-m-d'));
+                                        }
+
+                                        // Para tiqueteras, inicializar usos_restantes con la duración
+                                        if ($tipo->tiene_vigencia) {
+                                            $set('usos_restantes', $tipo->duracion_dias);
                                         }
 
                                         // Calcular estado después de establecer las fechas
@@ -132,10 +142,8 @@ class MembresiaResource extends Resource
                             ->live()
                             ->afterStateUpdated(function (Forms\Set $set, Forms\Get $get, $state) {
                                 $tipoId = $get('tipo_membresia_id');
-                                $userId = $get('user_id');
-                                if ($tipoId && $userId) {
-                                    $usuario = User::with(['grupoFamiliar', 'convenio'])->find($userId);
-                                    static::calcularPrecioConDescuentos($set, $get, $tipoId, $usuario);
+                                if ($tipoId) {
+                                    static::calcularPrecioConDescuentos($set, $get, $tipoId);
                                 }
                             }),
                         Forms\Components\Select::make('convenio_id')
@@ -145,10 +153,8 @@ class MembresiaResource extends Resource
                             ->live()
                             ->afterStateUpdated(function (Forms\Set $set, Forms\Get $get, $state) {
                                 $tipoId = $get('tipo_membresia_id');
-                                $userId = $get('user_id');
-                                if ($tipoId && $userId) {
-                                    $usuario = User::with(['grupoFamiliar', 'convenio'])->find($userId);
-                                    static::calcularPrecioConDescuentos($set, $get, $tipoId, $usuario);
+                                if ($tipoId) {
+                                    static::calcularPrecioConDescuentos($set, $get, $tipoId);
                                 }
                             }),
                     ])->columns(2),
@@ -161,27 +167,98 @@ class MembresiaResource extends Resource
                             ->live()
                             ->afterStateUpdated(function (Forms\Set $set, Forms\Get $get, $state) {
                                 $tipoId = $get('tipo_membresia_id');
+
+                                // Recalcular fecha_fin si hay fecha_inicio y tipo de membresía
                                 if ($state && $tipoId) {
                                     $tipo = TipoMembresia::find($tipoId);
                                     if ($tipo) {
-                                        $set('fecha_fin', Carbon::parse($state)->addDays($tipo->duracion_dias));
+                                        $fechaInicio = Carbon::parse($state);
+                                        $fechaFin = static::calcularFechaFin($tipo, $fechaInicio);
+                                        $set('fecha_fin', $fechaFin->format('Y-m-d'));
                                     }
                                 }
+
                                 // Recalcular el estado automáticamente
                                 static::calcularEstado($set, $get);
                             }),
                         Forms\Components\DatePicker::make('fecha_fin')
                             ->required()
                             ->live()
+                            ->displayFormat('d/m/Y')
+                            ->native(false)
+                            ->id('fecha_fin_field')
                             ->afterStateUpdated(function (Forms\Set $set, Forms\Get $get, $state) {
                                 // Recalcular el estado automáticamente
                                 static::calcularEstado($set, $get);
-                            }),
+                            })
+                            ->suffixAction(
+                                Forms\Components\Actions\Action::make('recalcular_fecha_fin')
+                                    ->icon('heroicon-o-calculator')
+                                    ->color('secondary')
+                                    ->size('sm')
+                                    ->action(function (Forms\Set $set, Forms\Get $get) {
+                                        $tipoId = $get('tipo_membresia_id');
+                                        $fechaInicio = $get('fecha_inicio');
+
+                                        if ($tipoId && $fechaInicio) {
+                                            $tipo = TipoMembresia::find($tipoId);
+                                            if ($tipo) {
+                                                $fechaInicioCarbon = Carbon::parse($fechaInicio);
+                                                $fechaFin = static::calcularFechaFin($tipo, $fechaInicioCarbon);
+
+                                                // Actualizar el campo
+                                                $set('fecha_fin', $fechaFin->format('Y-m-d'));
+
+                                                // Recalcular estado
+                                                static::calcularEstado($set, $get);
+
+                                                // Forzar actualización adicional
+                                                usleep(100000); // 0.1 segundos
+                                                $set('fecha_fin', $fechaFin->format('Y-m-d'));
+
+                                                // Notificación de éxito
+                                                $mensaje = "Fecha fin establecida: " . $fechaFin->format('d/m/Y');
+                                                if ($tipo->tieneVigenciaEspecifica()) {
+                                                    $mensaje .= " (Vigencia: " . $tipo->vigencia_tiquetera_dias . " días, Usos: " . $tipo->duracion_dias . ")";
+                                                } else {
+                                                    $mensaje .= " (Duración: " . $tipo->duracion_dias . " días)";
+                                                }
+
+                                                Notification::make()
+                                                    ->title('Fecha fin recalculada')
+                                                    ->body($mensaje)
+                                                    ->success()
+                                                    ->send();
+                                            } else {
+                                                Notification::make()
+                                                    ->title('Error al recalcular')
+                                                    ->body('No se pudo encontrar el tipo de membresía o la duración es inválida')
+                                                    ->danger()
+                                                    ->send();
+                                            }
+                                        } else {
+                                            Notification::make()
+                                                ->title('Error al recalcular')
+                                                ->body('Selecciona un tipo de membresía y una fecha de inicio')
+                                                ->danger()
+                                                ->send();
+                                        }
+                                    })
+                                    ->visible(fn(Forms\Get $get) => $get('tipo_membresia_id') && $get('fecha_inicio'))
+                                    ->tooltip('Recalcula la fecha fin basándose en la fecha de inicio y la duración del tipo de membresía')
+                            ),
                         Forms\Components\TextInput::make('estado_actual')
                             ->label('Estado')
                             ->readOnly()
                             ->dehydrated(false)  // No incluir en el guardado
                             ->helperText('Se calcula automáticamente según las fechas'),
+
+                        Forms\Components\TextInput::make('usos_restantes')
+                            ->label('Usos Restantes')
+                            ->numeric()
+                            ->minValue(0)
+                            ->helperText('Para tiqueteras: número de sesiones disponibles')
+                            ->visible(fn(Forms\Get $get) => $get('tipo_membresia_id') ? TipoMembresia::find($get('tipo_membresia_id'))?->tiene_vigencia : false),
 
                         // Campo oculto para guardar el estado en la BD
                         Forms\Components\Hidden::make('estado'),
@@ -279,7 +356,24 @@ class MembresiaResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('usuario.nombre')
                     ->label('Usuario')
-                    ->searchable()
+                    ->searchable(query: function (Builder $query, string $search): Builder {
+                        return $query->whereHas('usuario', function (Builder $query) use ($search) {
+                            $query->where(function (Builder $query) use ($search) {
+                                // Búsqueda exacta
+                                $query->whereRaw('LOWER(nombre) LIKE ?', ['%' . strtolower($search) . '%'])
+                                    ->orWhereRaw('LOWER(documento) LIKE ?', ['%' . strtolower($search) . '%'])
+                                    ->orWhereRaw('LOWER(telefono) LIKE ?', ['%' . strtolower($search) . '%']);
+
+                                // Búsqueda por palabras individuales del nombre
+                                $palabras = explode(' ', strtolower($search));
+                                foreach ($palabras as $palabra) {
+                                    if (strlen(trim($palabra)) > 0) {
+                                        $query->orWhereRaw('LOWER(nombre) LIKE ?', ['%' . trim($palabra) . '%']);
+                                    }
+                                }
+                            });
+                        });
+                    })
                     ->sortable(),
                 Tables\Columns\TextColumn::make('usuario.documento')
                     ->label('Documento')
@@ -294,8 +388,26 @@ class MembresiaResource extends Resource
                     ->date()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('dias_restantes')
-                    ->label('Días Restantes')
+                    ->label(function ($record): string {
+                        if ($record && $record->esTiquetera()) {
+                            return 'Usos Restantes';
+                        }
+                        return 'Días Restantes';
+                    })
                     ->formatStateUsing(function ($record): string {
+                        // Para tiqueteras, mostrar usos restantes
+                        if ($record->esTiquetera()) {
+                            $usosRestantes = $record->usos_restantes ?? 0;
+                            $usosTotales = $record->tipoMembresia->duracion_dias ?? 0;
+
+                            if ($usosRestantes <= 0) {
+                                return 'Sin usos';
+                            } else {
+                                return "{$usosRestantes} usos";
+                            }
+                        }
+
+                        // Para membresías normales, mostrar días restantes
                         $dias = $record->dias_restantes;
                         if ($dias < 0) {
                             return 'Vencida (' . abs($dias) . ' días)';
@@ -306,6 +418,15 @@ class MembresiaResource extends Resource
                         }
                     })
                     ->color(function ($record): string {
+                        // Para tiqueteras, colorear según usos restantes
+                        if ($record->esTiquetera()) {
+                            $usosRestantes = $record->usos_restantes ?? 0;
+                            if ($usosRestantes <= 0) return 'danger';
+                            if ($usosRestantes <= 2) return 'warning';
+                            return 'success';
+                        }
+
+                        // Para membresías normales, colorear según días restantes
                         $dias = $record->dias_restantes;
                         if ($dias < 0) return 'danger';
                         if ($dias <= 7) return 'warning';
@@ -314,14 +435,16 @@ class MembresiaResource extends Resource
                     ->sortable(query: function ($query, string $direction): Builder {
                         return $query->orderByRaw("DATEDIFF(fecha_fin, CURDATE()) $direction");
                     }),
-                Tables\Columns\BadgeColumn::make('estado_actual')
+                Tables\Columns\TextColumn::make('estado_actual')
                     ->label('Estado')
-                    ->colors([
-                        'success' => 'activa',
-                        'danger' => 'vencida',
-                        'warning' => 'congelada',
-                        'secondary' => 'suspendida',
-                    ])
+                    ->badge()
+                    ->color(fn(string $state): string => match ($state) {
+                        'activa' => 'success',
+                        'vencida' => 'danger',
+                        'congelada' => 'warning',
+                        'suspendida' => 'secondary',
+                        default => 'secondary'
+                    })
                     ->formatStateUsing(fn(string $state): string => match ($state) {
                         'activa' => 'Activa',
                         'vencida' => 'Vencida',
@@ -342,6 +465,29 @@ class MembresiaResource extends Resource
 
                         return 'activa';
                     }),
+                Tables\Columns\TextColumn::make('usos_restantes')
+                    ->label('Usos Restantes')
+                    ->formatStateUsing(function ($record): string {
+                        if (!$record->esTiquetera()) {
+                            return 'N/A';
+                        }
+
+                        $usosRestantes = $record->usos_restantes ?? 0;
+                        $usosTotales = $record->tipoMembresia->duracion_dias ?? 0;
+
+                        return "{$usosRestantes}/{$usosTotales}";
+                    })
+                    ->color(function ($record): string {
+                        if (!$record->esTiquetera()) {
+                            return 'secondary';
+                        }
+
+                        $usosRestantes = $record->usos_restantes ?? 0;
+                        if ($usosRestantes <= 0) return 'danger';
+                        if ($usosRestantes <= 2) return 'warning';
+                        return 'success';
+                    })
+                    ->visible(fn($record) => $record && $record->esTiquetera()),
                 Tables\Columns\TextColumn::make('valor_pagado')
                     ->label('Valor Pagado')
                     ->formatStateUsing(fn($state) => $state ? '$' . number_format($state, 0, ',', '.') : '$0')
@@ -490,7 +636,7 @@ class MembresiaResource extends Resource
     /**
      * Calcula el precio con descuentos aplicados
      */
-    private static function calcularPrecioConDescuentos(Forms\Set $set, Forms\Get $get, $tipoMembresiaId, ?User $usuario = null): void
+    private static function calcularPrecioConDescuentos(Forms\Set $set, Forms\Get $get, $tipoMembresiaId): void
     {
         $tipo = TipoMembresia::find($tipoMembresiaId);
         if (!$tipo) {
@@ -516,16 +662,10 @@ class MembresiaResource extends Resource
         // Aplicar descuento de convenio
         $convenioId = $get('convenio_id');
         if ($convenioId) {
-            // Si no tenemos el usuario, lo obtenemos del formulario
-            if (!$usuario) {
-                $userId = $get('user_id');
-                if ($userId) {
-                    $usuario = User::with('convenio')->find($userId);
-                }
-            }
-
-            if ($usuario && $usuario->convenio && $usuario->convenio->descuento > 0) {
-                $descuentoConvenio = $usuario->convenio->descuento;
+            // Buscar el convenio directamente por ID
+            $convenio = Convenio::find($convenioId);
+            if ($convenio && $convenio->descuento > 0) {
+                $descuentoConvenio = $convenio->descuento;
                 $descuentoMonto = ($precioFinal * $descuentoConvenio / 100);
                 $precioFinal -= $descuentoMonto;
             }
@@ -548,6 +688,8 @@ class MembresiaResource extends Resource
         $fechaInicio = $get('fecha_inicio');
         $fechaFin = $get('fecha_fin');
         $fechaCongelacion = $get('fecha_congelacion');
+        $tipoId = $get('tipo_membresia_id');
+        $usosRestantes = $get('usos_restantes');
 
         if (!$fechaInicio || !$fechaFin) {
             $set('estado', 'activa');
@@ -565,21 +707,62 @@ class MembresiaResource extends Resource
         if ($fechaCongelacion) {
             $estadoCalculado = 'congelada';
         }
-        // Si la fecha de fin ya pasó (es anterior a hoy), está vencida
-        elseif ($fechaFin->lt($hoy)) {
-            $estadoCalculado = 'vencida';
+        // Para tiqueteras, verificar si se agotaron los usos
+        elseif ($tipoId) {
+            $tipo = TipoMembresia::find($tipoId);
+            if ($tipo && $tipo->tiene_vigencia && $usosRestantes !== null && $usosRestantes <= 0) {
+                $estadoCalculado = 'vencida';
+            }
+            // Si la fecha de vigencia ya pasó, está vencida
+            elseif ($tipo && $tipo->tiene_vigencia && $fechaFin->lt($hoy)) {
+                $estadoCalculado = 'vencida';
+            }
+            // Si la fecha de inicio es posterior a hoy, aún no está activa
+            elseif ($fechaInicio->gt($hoy)) {
+                $estadoCalculado = 'activa';
+            }
+            // Si está en el rango de fechas, está activa
+            else {
+                $estadoCalculado = 'activa';
+            }
         }
-        // Si la fecha de inicio es posterior a hoy, aún no está activa (pero la ponemos como activa por defecto)
-        elseif ($fechaInicio->gt($hoy)) {
-            $estadoCalculado = 'activa';
-        }
-        // Si está en el rango de fechas (incluyendo el último día), está activa
+        // Para membresías normales
         else {
-            $estadoCalculado = 'activa';
+            // Si la fecha de fin ya pasó (es anterior a hoy), está vencida
+            if ($fechaFin->lt($hoy)) {
+                $estadoCalculado = 'vencida';
+            }
+            // Si la fecha de inicio es posterior a hoy, aún no está activa
+            elseif ($fechaInicio->gt($hoy)) {
+                $estadoCalculado = 'activa';
+            }
+            // Si está en el rango de fechas (incluyendo el último día), está activa
+            else {
+                $estadoCalculado = 'activa';
+            }
         }
 
         // Actualizar ambos campos
         $set('estado', $estadoCalculado);
         $set('estado_actual', $estadoCalculado);
+    }
+
+    /**
+     * Calcula la fecha fin basándose en el tipo de membresía y fecha de inicio
+     */
+    private static function calcularFechaFin(TipoMembresia $tipo, Carbon $fechaInicio): Carbon
+    {
+        // Para tiqueteras con vigencia específica, usar la vigencia como fecha máxima
+        if ($tipo->tiene_vigencia && $tipo->vigencia_tiquetera_dias > 0) {
+            return $fechaInicio->copy()->addDays($tipo->vigencia_tiquetera_dias);
+        }
+
+        // Para membresías normales, usar la duración
+        if ($tipo->duracion_dias > 0) {
+            return $fechaInicio->copy()->addDays($tipo->duracion_dias);
+        }
+
+        // Si no hay duración definida, devolver la fecha de inicio
+        return $fechaInicio->copy();
     }
 }

@@ -165,19 +165,34 @@ class RegistroKiosko extends Component
         }
 
         // Procesar según tipo de membresía
-        DB::transaction(function () {
-            // Registrar ingreso
-            Ingreso::create([
-                'user_id' => $this->usuario->id,
-                'fecha' => today(),
-                'hora' => now(),
-            ]);
+        try {
+            DB::transaction(function () {
+                // Si es tiquetera, verificar usos restantes antes de registrar
+                if ($this->membresia->esTiquetera()) {
+                    $usosRestantes = $this->membresia->usos_restantes ?? 0;
+                    if ($usosRestantes <= 0) {
+                        throw new \Exception('No hay usos restantes en la tiquetera');
+                    }
+                }
 
-            // Si es tiquetera, descontar un uso
-            if (str_contains(strtolower($this->membresia->tipoMembresia->nombre), 'tiquetera')) {
-                $this->procesarTiquetera();
-            }
-        });
+                // Registrar ingreso
+                Ingreso::create([
+                    'user_id' => $this->usuario->id,
+                    'fecha' => today(),
+                    'hora' => now(),
+                ]);
+
+                // Si es tiquetera, descontar un uso
+                if ($this->membresia->esTiquetera()) {
+                    $this->procesarTiquetera();
+                }
+            });
+        } catch (\Exception $e) {
+            $this->mensaje = $e->getMessage();
+            $this->tipo = 'error';
+            $this->dispatch('auto-limpiar');
+            return;
+        }
 
         // Mostrar mensaje de bienvenida solo si no hay mensaje previo
         if (empty($this->mensaje)) {
@@ -190,26 +205,22 @@ class RegistroKiosko extends Component
 
     private function procesarTiquetera()
     {
-        // Para tiqueteras, necesitamos llevar un control de usos restantes
-        // Vamos a usar un campo en la membresía para esto
-        $usosRestantes = $this->membresia->usos_restantes ?? 10; // Por defecto 10 usos
+        // Para tiqueteras, descontar un uso restante
+        $usosRestantes = $this->membresia->usos_restantes ?? 0;
 
-        if ($usosRestantes > 0) {
-            $this->membresia->update([
-                'usos_restantes' => $usosRestantes - 1
-            ]);
+        $this->membresia->update([
+            'usos_restantes' => $usosRestantes - 1
+        ]);
 
-            // Si se agotaron los usos, marcar como vencida
-            if ($usosRestantes - 1 <= 0) {
-                $this->membresia->update(['estado' => 'vencida']);
-            }
+        // Si se agotaron los usos, marcar como vencida
+        if ($usosRestantes - 1 <= 0) {
+            $this->membresia->update(['estado' => 'vencida']);
         }
     }
 
     private function mostrarMensajeBienvenida()
     {
         $tipoMembresia = $this->membresia->tipoMembresia;
-        $estiquetera = str_contains(strtolower($tipoMembresia->nombre), 'tiquetera');
 
         // Obtener plantilla de mensaje de bienvenida
         $plantillaBienvenida = Configuracion::obtener(
@@ -219,10 +230,11 @@ class RegistroKiosko extends Component
 
         // Construir información de la membresía
         $infoMembresia = '';
-        if ($estiquetera) {
+        if ($this->membresia->esTiquetera()) {
             $usosRestantes = $this->membresia->usos_restantes ?? 0;
+            $usosTotales = $tipoMembresia->duracion_dias ?? 0;
             $infoMembresia = "\n\nMembresía: {$tipoMembresia->nombre}\n";
-            $infoMembresia .= "Ingresos restantes: {$usosRestantes}\n";
+            $infoMembresia .= "Ingresos restantes: {$usosRestantes}/{$usosTotales}\n";
             $infoMembresia .= "Vence el: {$this->membresia->fecha_fin->format('d/m/Y')}";
         } else {
             $diasRestantes = now()->diffInDays($this->membresia->fecha_fin, false);
@@ -243,7 +255,6 @@ class RegistroKiosko extends Component
     private function mostrarMensajeReactivacion()
     {
         $tipoMembresia = $this->membresia->tipoMembresia;
-        $estiquetera = str_contains(strtolower($tipoMembresia->nombre), 'tiquetera');
 
         // Obtener plantilla de mensaje de reactivación desde configuraciones
         $mensajeReactivacion = Configuracion::obtener(
@@ -253,10 +264,11 @@ class RegistroKiosko extends Component
 
         // Construir información de la membresía
         $infoMembresia = '';
-        if ($estiquetera) {
+        if ($this->membresia->esTiquetera()) {
             $usosRestantes = $this->membresia->usos_restantes ?? 0;
+            $usosTotales = $tipoMembresia->duracion_dias ?? 0;
             $infoMembresia = "\n\nMembresía: {$tipoMembresia->nombre}\n";
-            $infoMembresia .= "Ingresos restantes: {$usosRestantes}\n";
+            $infoMembresia .= "Ingresos restantes: {$usosRestantes}/{$usosTotales}\n";
             $infoMembresia .= "Vence el: {$this->membresia->fecha_fin->format('d/m/Y')}";
         } else {
             $diasRestantes = now()->diffInDays($this->membresia->fecha_fin, false);
