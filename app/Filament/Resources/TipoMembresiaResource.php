@@ -53,10 +53,17 @@ class TipoMembresiaResource extends Resource
                             ->label('Permite Congelación'),
                         Forms\Components\Toggle::make('es_plan_escolar')
                             ->label('Es Plan Escolar'),
+                        Forms\Components\Toggle::make('tiene_vigencia')
+                            ->label('Tiene Vigencia Específica')
+                            ->helperText('Activa si la membresía vence en una fecha específica (ej: tiqueteras)')
+                            ->live(),
                         Forms\Components\TextInput::make('vigencia_tiquetera_dias')
-                            ->label('Vigencia Tiquetera (días)')
+                            ->label('Vigencia (días)')
                             ->numeric()
-                            ->hidden(fn(Forms\Get $get) => !str_contains(strtolower($get('nombre') ?? ''), 'tiquetera')),
+                            ->minValue(1)
+                            ->helperText('Días desde la fecha de inicio hasta que vence la membresía')
+                            ->visible(fn(Forms\Get $get) => $get('tiene_vigencia'))
+                            ->required(fn(Forms\Get $get) => $get('tiene_vigencia')),
                     ])->columns(3),
 
                 Forms\Components\Section::make('Condiciones')
@@ -101,10 +108,14 @@ class TipoMembresiaResource extends Resource
                 Tables\Columns\IconColumn::make('es_plan_escolar')
                     ->label('Plan Escolar')
                     ->boolean(),
+                Tables\Columns\IconColumn::make('tiene_vigencia')
+                    ->label('Tiene Vigencia')
+                    ->boolean(),
                 Tables\Columns\TextColumn::make('vigencia_tiquetera_dias')
-                    ->label('Vigencia Tiquetera')
+                    ->label('Vigencia')
                     ->suffix(' días')
-                    ->placeholder('N/A'),
+                    ->placeholder('N/A')
+                    ->visible(fn($record) => $record && $record->tiene_vigencia),
                 Tables\Columns\TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
@@ -115,6 +126,8 @@ class TipoMembresiaResource extends Resource
                     ->label('Permite Congelación'),
                 Tables\Filters\TernaryFilter::make('es_plan_escolar')
                     ->label('Plan Escolar'),
+                Tables\Filters\TernaryFilter::make('tiene_vigencia')
+                    ->label('Tiene Vigencia'),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),

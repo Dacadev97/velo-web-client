@@ -40,6 +40,7 @@ class DatosEjemploSeeder extends Seeder
                 'precio' => 50000,
                 'permite_congelacion' => false,
                 'es_plan_escolar' => false,
+                'tiene_vigencia' => true,
                 'vigencia_tiquetera_dias' => 60,
                 'condiciones' => '10 ingresos válidos por 60 días. Ideal para personas con horarios variables.',
             ],
@@ -50,6 +51,16 @@ class DatosEjemploSeeder extends Seeder
                 'permite_congelacion' => true,
                 'es_plan_escolar' => true,
                 'condiciones' => 'Descuento especial para estudiantes. Requiere carné estudiantil vigente.',
+            ],
+            [
+                'nombre' => 'Tiquetera 5 Ingresos',
+                'duracion_dias' => 15,
+                'precio' => 30000,
+                'permite_congelacion' => false,
+                'es_plan_escolar' => false,
+                'tiene_vigencia' => true,
+                'vigencia_tiquetera_dias' => 30,
+                'condiciones' => '5 ingresos válidos por 30 días. Perfecta para visitas ocasionales.',
             ],
         ];
 

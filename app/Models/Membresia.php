@@ -88,10 +88,11 @@ class Membresia extends Model
         return $this->belongsTo(Convenio::class);
     }
 
-    public function congelaciones()
-    {
-        return $this->hasMany(Congelacion::class);
-    }
+    // Relación con congelaciones (si existe el modelo)
+    // public function congelaciones()
+    // {
+    //     return $this->hasMany(Congelacion::class);
+    // }
 
     // Métodos para manejar congelaciones
     public function congelar($motivo = null)
@@ -225,5 +226,29 @@ class Membresia extends Model
             'suspendida' => 'secondary',
             default => 'secondary'
         };
+    }
+
+    /**
+     * Verifica si la membresía es una tiquetera
+     */
+    public function esTiquetera()
+    {
+        return $this->tipoMembresia && $this->tipoMembresia->tiene_vigencia;
+    }
+
+    /**
+     * Obtiene información de la tiquetera
+     */
+    public function getInfoTiqueteraAttribute()
+    {
+        if (!$this->esTiquetera()) {
+            return null;
+        }
+
+        return [
+            'usos_restantes' => $this->usos_restantes ?? 0,
+            'usos_totales' => $this->tipoMembresia->duracion_dias ?? 0,
+            'vigencia_dias' => $this->tipoMembresia->vigencia_tiquetera_dias ?? 0,
+        ];
     }
 }
