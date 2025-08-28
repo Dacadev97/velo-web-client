@@ -8,6 +8,7 @@ use App\Models\Membresia;
 use App\Models\User;
 use App\Models\TipoMembresia;
 use App\Models\GrupoFamiliar;
+use App\Models\Convenio;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -86,7 +87,7 @@ class MembresiaResource extends Resource
                                         // Recalcular precio si ya hay tipo seleccionado
                                         $tipoId = $get('tipo_membresia_id');
                                         if ($tipoId) {
-                                            static::calcularPrecioConDescuentos($set, $get, $tipoId, $usuario);
+                                            static::calcularPrecioConDescuentos($set, $get, $tipoId);
                                         }
                                     }
                                 } else {
@@ -108,15 +109,18 @@ class MembresiaResource extends Resource
                                 if ($state) {
                                     $tipo = TipoMembresia::find($state);
                                     if ($tipo) {
-                                        // Obtener usuario para calcular descuentos
-                                        $userId = $get('user_id');
-                                        $usuario = $userId ? User::with(['grupoFamiliar', 'convenio'])->find($userId) : null;
+                                        static::calcularPrecioConDescuentos($set, $get, $state);
 
-                                        static::calcularPrecioConDescuentos($set, $get, $state, $usuario);
-
+                                        // Establecer fecha_inicio si no está definida
                                         if (!$get('fecha_inicio')) {
                                             $fechaInicio = now();
                                             $set('fecha_inicio', $fechaInicio);
+                                        }
+
+                                        // Calcular fecha_fin basándose en la fecha_inicio y duración del tipo
+                                        $fechaInicio = $get('fecha_inicio');
+                                        if ($fechaInicio) {
+                                            $fechaInicio = Carbon::parse($fechaInicio);
                                             $set('fecha_fin', $fechaInicio->copy()->addDays($tipo->duracion_dias));
                                         }
 
@@ -132,10 +136,8 @@ class MembresiaResource extends Resource
                             ->live()
                             ->afterStateUpdated(function (Forms\Set $set, Forms\Get $get, $state) {
                                 $tipoId = $get('tipo_membresia_id');
-                                $userId = $get('user_id');
-                                if ($tipoId && $userId) {
-                                    $usuario = User::with(['grupoFamiliar', 'convenio'])->find($userId);
-                                    static::calcularPrecioConDescuentos($set, $get, $tipoId, $usuario);
+                                if ($tipoId) {
+                                    static::calcularPrecioConDescuentos($set, $get, $tipoId);
                                 }
                             }),
                         Forms\Components\Select::make('convenio_id')
@@ -145,10 +147,8 @@ class MembresiaResource extends Resource
                             ->live()
                             ->afterStateUpdated(function (Forms\Set $set, Forms\Get $get, $state) {
                                 $tipoId = $get('tipo_membresia_id');
-                                $userId = $get('user_id');
-                                if ($tipoId && $userId) {
-                                    $usuario = User::with(['grupoFamiliar', 'convenio'])->find($userId);
-                                    static::calcularPrecioConDescuentos($set, $get, $tipoId, $usuario);
+                                if ($tipoId) {
+                                    static::calcularPrecioConDescuentos($set, $get, $tipoId);
                                 }
                             }),
                     ])->columns(2),
@@ -161,22 +161,77 @@ class MembresiaResource extends Resource
                             ->live()
                             ->afterStateUpdated(function (Forms\Set $set, Forms\Get $get, $state) {
                                 $tipoId = $get('tipo_membresia_id');
+
+                                // Recalcular fecha_fin si hay fecha_inicio y tipo de membresía
                                 if ($state && $tipoId) {
                                     $tipo = TipoMembresia::find($tipoId);
                                     if ($tipo) {
                                         $set('fecha_fin', Carbon::parse($state)->addDays($tipo->duracion_dias));
                                     }
                                 }
+
                                 // Recalcular el estado automáticamente
                                 static::calcularEstado($set, $get);
                             }),
                         Forms\Components\DatePicker::make('fecha_fin')
                             ->required()
                             ->live()
+                            ->displayFormat('d/m/Y')
+                            ->native(false)
+                            ->id('fecha_fin_field')
                             ->afterStateUpdated(function (Forms\Set $set, Forms\Get $get, $state) {
                                 // Recalcular el estado automáticamente
                                 static::calcularEstado($set, $get);
-                            }),
+                            })
+                            ->suffixAction(
+                                Forms\Components\Actions\Action::make('recalcular_fecha_fin')
+                                    ->icon('heroicon-o-calculator')
+                                    ->color('secondary')
+                                    ->size('sm')
+                                    ->action(function (Forms\Set $set, Forms\Get $get) {
+                                        $tipoId = $get('tipo_membresia_id');
+                                        $fechaInicio = $get('fecha_inicio');
+
+                                        if ($tipoId && $fechaInicio) {
+                                            $tipo = TipoMembresia::find($tipoId);
+                                            if ($tipo && $tipo->duracion_dias > 0) {
+                                                $fechaInicioCarbon = Carbon::parse($fechaInicio);
+                                                $fechaFin = $fechaInicioCarbon->copy()->addDays($tipo->duracion_dias);
+
+                                                // Actualizar el campo
+                                                $set('fecha_fin', $fechaFin->format('Y-m-d'));
+
+                                                // Recalcular estado
+                                                static::calcularEstado($set, $get);
+
+                                                // Forzar actualización adicional
+                                                usleep(100000); // 0.1 segundos
+                                                $set('fecha_fin', $fechaFin->format('Y-m-d'));
+
+                                                // Notificación de éxito
+                                                Notification::make()
+                                                    ->title('Fecha fin recalculada')
+                                                    ->body("Fecha fin establecida: " . $fechaFin->format('d/m/Y'))
+                                                    ->success()
+                                                    ->send();
+                                            } else {
+                                                Notification::make()
+                                                    ->title('Error al recalcular')
+                                                    ->body('No se pudo encontrar el tipo de membresía o la duración es inválida')
+                                                    ->danger()
+                                                    ->send();
+                                            }
+                                        } else {
+                                            Notification::make()
+                                                ->title('Error al recalcular')
+                                                ->body('Selecciona un tipo de membresía y una fecha de inicio')
+                                                ->danger()
+                                                ->send();
+                                        }
+                                    })
+                                    ->visible(fn(Forms\Get $get) => $get('tipo_membresia_id') && $get('fecha_inicio'))
+                                    ->tooltip('Recalcula la fecha fin basándose en la fecha de inicio y la duración del tipo de membresía')
+                            ),
                         Forms\Components\TextInput::make('estado_actual')
                             ->label('Estado')
                             ->readOnly()
@@ -507,7 +562,7 @@ class MembresiaResource extends Resource
     /**
      * Calcula el precio con descuentos aplicados
      */
-    private static function calcularPrecioConDescuentos(Forms\Set $set, Forms\Get $get, $tipoMembresiaId, ?User $usuario = null): void
+    private static function calcularPrecioConDescuentos(Forms\Set $set, Forms\Get $get, $tipoMembresiaId): void
     {
         $tipo = TipoMembresia::find($tipoMembresiaId);
         if (!$tipo) {
@@ -533,16 +588,10 @@ class MembresiaResource extends Resource
         // Aplicar descuento de convenio
         $convenioId = $get('convenio_id');
         if ($convenioId) {
-            // Si no tenemos el usuario, lo obtenemos del formulario
-            if (!$usuario) {
-                $userId = $get('user_id');
-                if ($userId) {
-                    $usuario = User::with('convenio')->find($userId);
-                }
-            }
-
-            if ($usuario && $usuario->convenio && $usuario->convenio->descuento > 0) {
-                $descuentoConvenio = $usuario->convenio->descuento;
+            // Buscar el convenio directamente por ID
+            $convenio = Convenio::find($convenioId);
+            if ($convenio && $convenio->descuento > 0) {
+                $descuentoConvenio = $convenio->descuento;
                 $descuentoMonto = ($precioFinal * $descuentoConvenio / 100);
                 $precioFinal -= $descuentoMonto;
             }
