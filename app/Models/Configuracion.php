@@ -126,6 +126,11 @@ class Configuracion extends Model
                 'descripcion' => 'Texto de versión en el footer del kiosko',
                 'tipo' => 'text'
             ],
+            'valor_ingreso_ocasional' => [
+                'valor' => '15000',
+                'descripcion' => 'Valor por defecto para ingresos ocasionales (pago por día)',
+                'tipo' => 'number'
+            ],
 
             // Plantillas de mensajes WhatsApp
             'whatsapp_membresia_activada' => [
