@@ -8,7 +8,7 @@
             <div class="absolute bottom-2 left-1/4 w-4 h-4 sm:w-6 sm:h-6 md:w-8 md:h-8 lg:w-10 lg:h-10 xl:w-12 xl:h-12 bg-white bg-opacity-5 rounded-full blur-2xl"></div>
         </div>
 
-        <div class="relative z-10 flex flex-col h-full p-1 sm:p-2 md:p-3 lg:p-4">
+        <div class="relative z-10 flex flex-col h-full p-1 sm:p-2 md:p-3 lg:p-4" style="height: 100vh; padding-bottom: 80px;">
             <!-- Header compacto -->
             <div class="text-center mb-1 sm:mb-2 md:mb-3 lg:mb-4 flex-shrink-0">
                 <div class="mb-1 sm:mb-2">
@@ -63,7 +63,7 @@
             </div>
 
             <!-- Formulario Principal centrado y ajustado -->
-            <div class="flex-1 flex items-center justify-center px-1 sm:px-2 md:px-3 lg:px-4 min-h-0">
+            <div class="flex-1 flex items-center justify-center px-1 sm:px-2 md:px-3 lg:px-4 min-h-0" style="max-height: calc(100vh - 300px);">
                 <div class="w-full max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg xl:max-w-xl">
                     <div class="bg-white bg-opacity-95 backdrop-blur-sm rounded-lg sm:rounded-xl md:rounded-2xl shadow-2xl p-2 sm:p-3 md:p-4 lg:p-6 border border-white border-opacity-20">
                         <form wire:submit.prevent="registrarIngreso" class="space-y-2 sm:space-y-3 md:space-y-4">
@@ -136,7 +136,7 @@
             </div>
 
             <!-- Footer compacto -->
-            <div class="text-center py-1 sm:py-2 md:py-3 lg:py-4 flex-shrink-0">
+            <div class="text-center py-2 sm:py-3 md:py-4 lg:py-5 flex-shrink-0 " style="min-height: 80px; position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;">
                 <div class="text-blue-200 text-xs sm:text-sm md:text-base mb-1">
                     <p>{{ \App\Models\Configuracion::obtener('kiosko_footer_ayuda', '¿Problemas para ingresar? Contacta a recepción') }}</p>
                 </div>
@@ -484,6 +484,74 @@
 
         .min-h-0 {
             min-height: 0;
+        }
+
+        /* Ajustes específicos para diferentes tamaños de pantalla */
+        @media (max-height: 600px) {
+            .flex-1[style*="max-height"] {
+                max-height: calc(100vh - 200px) !important;
+            }
+            .flex-shrink-0[style*="min-height"] {
+                min-height: 60px !important;
+            }
+            .h-full[style*="padding-bottom"] {
+                padding-bottom: 60px !important;
+            }
+        }
+
+        @media (max-height: 500px) {
+            .flex-1[style*="max-height"] {
+                max-height: calc(100vh - 180px) !important;
+            }
+            .flex-shrink-0[style*="min-height"] {
+                min-height: 50px !important;
+            }
+            .h-full[style*="padding-bottom"] {
+                padding-bottom: 50px !important;
+            }
+        }
+
+        @media (max-height: 400px) {
+            .flex-1[style*="max-height"] {
+                max-height: calc(100vh - 160px) !important;
+            }
+            .flex-shrink-0[style*="min-height"] {
+                min-height: 40px !important;
+            }
+            .h-full[style*="padding-bottom"] {
+                padding-bottom: 40px !important;
+            }
+        }
+
+        /* Asegurar que el footer siempre esté visible */
+        .flex-shrink-0 {
+            flex-shrink: 0;
+        }
+
+        /* Prevenir overflow en el contenedor principal */
+        .overflow-hidden {
+            overflow: hidden;
+        }
+
+        /* Asegurar que el contenedor principal use toda la altura */
+        .h-full[style*="height: 100vh"] {
+            height: 100vh !important;
+            height: 100dvh !important;
+        }
+
+        /* Asegurar que el footer siempre esté visible */
+        .flex-shrink-0[style*="min-height"] {
+            flex-shrink: 0 !important;
+            position: fixed !important;
+            bottom: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            z-index: 20 !important;
+        }
+
+        /* Asegurar que el contenido del formulario no se desborde */
+        .flex-1[style*="max-height"] {
+            overflow: hidden;
         }
     </style>
 

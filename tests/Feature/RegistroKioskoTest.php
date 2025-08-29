@@ -525,15 +525,15 @@ class RegistroKioskoTest extends TestCase
         $response->assertSee('12345678');
 
         // Verificar que los elementos responsive están presentes
-        $response->assertSee('xs:text-sm');
-        $response->assertSee('sm:text-base');
-        $response->assertSee('md:text-lg');
-        $response->assertSee('lg:text-xl');
+        $response->assertSee('text-xs');
+        $response->assertSee('sm:text-sm');
+        $response->assertSee('md:text-base');
+        $response->assertSee('lg:text-lg');
         $response->assertSee('xl:text-2xl');
 
         // Verificar que el formulario tiene las clases responsive
-        $response->assertSee('max-w-xs xs:max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl');
-        $response->assertSee('p-2 xs:p-3 sm:p-4 md:p-6 lg:p-8');
+        $response->assertSee('max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg xl:max-w-xl');
+        $response->assertSee('p-2 sm:p-3 md:p-4 lg:p-6');
     }
 
     /** @test */
@@ -557,7 +557,7 @@ class RegistroKioskoTest extends TestCase
         $component->assertSee('Cancelar');
 
         // Verificar clases responsive en el modal
-        $component->assertSee('max-w-xs xs:max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl');
-        $component->assertSee('p-4 xs:p-5 sm:p-6 md:p-8');
+        $component->assertSee('max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg xl:max-w-xl');
+        $component->assertSee('p-3 sm:p-4 md:p-6 lg:p-8');
     }
 }
