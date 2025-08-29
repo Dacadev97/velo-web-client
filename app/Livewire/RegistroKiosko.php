@@ -18,6 +18,12 @@ class RegistroKiosko extends Component
     public $usuario = null;
     public $membresia = null;
 
+    // Propiedades para ingreso ocasional
+    public $showModalIngresoOcasional = false;
+    public $nombreOcasional = '';
+    public $documentoOcasional = '';
+    public $valorIngresoOcasional = 0;
+
     public function mount()
     {
         // Configurar Carbon en español
@@ -31,6 +37,21 @@ class RegistroKiosko extends Component
     protected $messages = [
         'documento.required' => 'Por favor ingresa tu número de documento.',
         'documento.min' => 'El documento debe tener al menos 4 caracteres.',
+    ];
+
+    protected $rulesIngresoOcasional = [
+        'nombreOcasional' => 'required|string|min:2|max:255',
+        'documentoOcasional' => 'nullable|string|min:4|max:20',
+        'valorIngresoOcasional' => 'required|numeric|min:0',
+    ];
+
+    protected $messagesIngresoOcasional = [
+        'nombreOcasional.required' => 'El nombre es obligatorio.',
+        'nombreOcasional.min' => 'El nombre debe tener al menos 2 caracteres.',
+        'documentoOcasional.min' => 'El documento debe tener al menos 4 caracteres.',
+        'valorIngresoOcasional.required' => 'El valor es obligatorio.',
+        'valorIngresoOcasional.numeric' => 'El valor debe ser un número.',
+        'valorIngresoOcasional.min' => 'El valor debe ser mayor a 0.',
     ];
 
     /**
@@ -297,6 +318,75 @@ class RegistroKiosko extends Component
 
         // Disparar evento para limpiar la vista
         $this->dispatch('documento-limpiado');
+    }
+
+    // Métodos para ingreso ocasional
+    public function abrirModalIngresoOcasional()
+    {
+        $this->showModalIngresoOcasional = true;
+        $this->reset(['nombreOcasional', 'documentoOcasional', 'valorIngresoOcasional']);
+
+        // Establecer valor por defecto desde configuración
+        $this->valorIngresoOcasional = Configuracion::obtener('valor_ingreso_ocasional', 15000);
+    }
+
+    public function cerrarModalIngresoOcasional()
+    {
+        $this->showModalIngresoOcasional = false;
+        $this->reset(['nombreOcasional', 'documentoOcasional', 'valorIngresoOcasional']);
+    }
+
+    public function registrarIngresoOcasional()
+    {
+        $this->validate($this->rulesIngresoOcasional, $this->messagesIngresoOcasional);
+
+        try {
+            DB::transaction(function () {
+                // Verificar aforo máximo
+                $aforoActual = Ingreso::aforoActual();
+                $aforoMaximo = Configuracion::obtener('aforo_maximo', 50);
+
+                if ($aforoActual >= $aforoMaximo) {
+                    throw new \Exception("Aforo completo ({$aforoActual}/{$aforoMaximo}). Intenta más tarde.");
+                }
+
+                // Crear usuario temporal para el ingreso ocasional
+                $usuarioOcasional = User::create([
+                    'nombre' => $this->nombreOcasional,
+                    'documento' => $this->documentoOcasional ?: 'SIN_DOCUMENTO_' . time(),
+                    'email' => 'ocasional_' . time() . '@temporal.com',
+                    'telefono' => '0000000000',
+                    'fecha_nacimiento' => '1990-01-01',
+                    'direccion' => 'Ingreso ocasional',
+                    'password' => bcrypt('temporal_' . time()),
+                    'is_admin' => false,
+                    'tipo_usuario' => 'cliente',
+                ]);
+
+                // Registrar el ingreso
+                Ingreso::create([
+                    'user_id' => $usuarioOcasional->id,
+                    'fecha' => today(),
+                    'hora' => now(),
+                    'valor_pagado' => $this->valorIngresoOcasional,
+                    'es_ocasional' => true,
+                ]);
+
+                // Mostrar mensaje de éxito
+                $this->mensaje = "¡Bienvenido {$this->nombreOcasional}!\n\nIngreso ocasional registrado exitosamente.\nValor pagado: $" . number_format($this->valorIngresoOcasional, 0, ',', '.') . "\n\n¡Disfruta tu entrenamiento!";
+                $this->tipo = 'success';
+            });
+
+            // Cerrar modal y limpiar
+            $this->cerrarModalIngresoOcasional();
+
+            // Programar limpieza automática después de 5 segundos
+            $this->dispatch('auto-limpiar');
+        } catch (\Exception $e) {
+            $this->mensaje = $e->getMessage();
+            $this->tipo = 'error';
+            $this->dispatch('auto-limpiar');
+        }
     }
 
     public function render()

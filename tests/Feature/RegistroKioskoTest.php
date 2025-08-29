@@ -443,4 +443,121 @@ class RegistroKioskoTest extends TestCase
             ]
         );
     }
+
+    /** @test */
+    public function permite_ingreso_ocasional_sin_documento()
+    {
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+
+        $component = Livewire::test(\App\Livewire\RegistroKiosko::class);
+
+        // Abrir modal de ingreso ocasional
+        $component->call('abrirModalIngresoOcasional');
+        $this->assertTrue($component->get('showModalIngresoOcasional'));
+
+        // Registrar ingreso ocasional sin documento
+        $component->set('nombreOcasional', 'Juan Pérez');
+        $component->set('documentoOcasional', ''); // Sin documento
+        $component->set('valorIngresoOcasional', 15000);
+
+        $component->call('registrarIngresoOcasional');
+
+        // Verificar que se creó el usuario y el ingreso
+        $this->assertDatabaseHas('users', [
+            'nombre' => 'Juan Pérez',
+            'tipo_usuario' => 'cliente',
+        ]);
+
+        $this->assertDatabaseHas('ingresos', [
+            'valor_pagado' => 15000,
+            'es_ocasional' => true,
+        ]);
+
+        // Verificar que se cerró el modal
+        $this->assertFalse($component->get('showModalIngresoOcasional'));
+    }
+
+    /** @test */
+    public function permite_ingreso_ocasional_con_documento()
+    {
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+
+        $component = Livewire::test(\App\Livewire\RegistroKiosko::class);
+
+        // Abrir modal de ingreso ocasional
+        $component->call('abrirModalIngresoOcasional');
+        $this->assertTrue($component->get('showModalIngresoOcasional'));
+
+        // Registrar ingreso ocasional con documento
+        $component->set('nombreOcasional', 'María García');
+        $component->set('documentoOcasional', '99999999'); // Documento único
+        $component->set('valorIngresoOcasional', 20000);
+
+        $component->call('registrarIngresoOcasional');
+
+        // Verificar que se creó el usuario y el ingreso
+        $this->assertDatabaseHas('users', [
+            'nombre' => 'María García',
+            'documento' => '99999999',
+            'tipo_usuario' => 'cliente',
+        ]);
+
+        $this->assertDatabaseHas('ingresos', [
+            'valor_pagado' => 20000,
+            'es_ocasional' => true,
+        ]);
+
+        // Verificar que se cerró el modal
+        $this->assertFalse($component->get('showModalIngresoOcasional'));
+    }
+
+    /** @test */
+    public function vista_kiosko_se_renderiza_correctamente()
+    {
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+
+        $response = $this->get('/kiosko');
+
+        $response->assertStatus(200);
+        $response->assertSee('Sistema de Registro de Ingreso');
+        $response->assertSee('Registra tu Ingreso');
+        $response->assertSee('Ingreso Ocasional');
+        $response->assertSee('12345678');
+
+        // Verificar que los elementos responsive están presentes
+        $response->assertSee('xs:text-sm');
+        $response->assertSee('sm:text-base');
+        $response->assertSee('md:text-lg');
+        $response->assertSee('lg:text-xl');
+        $response->assertSee('xl:text-2xl');
+
+        // Verificar que el formulario tiene las clases responsive
+        $response->assertSee('max-w-xs xs:max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl');
+        $response->assertSee('p-2 xs:p-3 sm:p-4 md:p-6 lg:p-8');
+    }
+
+    /** @test */
+    public function modal_ingreso_ocasional_es_responsive()
+    {
+        $this->actingAs(User::factory()->create(['is_admin' => true]));
+
+        $component = Livewire::test(\App\Livewire\RegistroKiosko::class);
+
+        // Abrir modal
+        $component->call('abrirModalIngresoOcasional');
+
+        // Verificar que el modal se abre
+        $this->assertTrue($component->get('showModalIngresoOcasional'));
+
+        // Verificar que los campos del modal están presentes
+        $component->assertSee('Nombre Completo');
+        $component->assertSee('Documento (Opcional)');
+        $component->assertSee('Valor a Pagar');
+        $component->assertSee('Registrar');
+        $component->assertSee('Cancelar');
+
+        // Verificar clases responsive en el modal
+        $component->assertSee('max-w-xs xs:max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl');
+        $component->assertSee('p-4 xs:p-5 sm:p-6 md:p-8');
+    }
 }

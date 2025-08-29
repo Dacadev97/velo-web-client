@@ -1,23 +1,23 @@
 <div>
-    <div class="min-h-screen h-screen bg-gradient-to-br from-blue-900 via-[#0889ff] to-indigo-900 relative overflow-hidden flex flex-col pb-16">
+    <div class="h-screen bg-gradient-to-br from-blue-900 via-[#0889ff] to-indigo-900 relative overflow-hidden flex flex-col">
         <!-- Elementos decorativos de fondo -->
         <div class="absolute inset-0 bg-black bg-opacity-20"></div>
         <div class="absolute top-0 left-0 w-full h-full pointer-events-none">
-            <div class="absolute top-10 left-10 w-16 h-16 sm:w-24 sm:h-24 lg:w-32 lg:h-32 bg-white bg-opacity-10 rounded-full blur-xl"></div>
-            <div class="absolute top-40 right-20 w-12 h-12 sm:w-16 sm:h-16 lg:w-24 lg:h-24 bg-white bg-opacity-5 rounded-full blur-lg"></div>
-            <div class="absolute bottom-20 left-1/4 w-20 h-20 sm:w-28 sm:h-28 lg:w-40 lg:h-40 bg-white bg-opacity-5 rounded-full blur-2xl"></div>
+            <div class="absolute top-2 left-2 w-4 h-4 sm:w-6 sm:h-6 md:w-8 md:h-8 lg:w-10 lg:h-10 xl:w-12 xl:h-12 bg-white bg-opacity-10 rounded-full blur-xl"></div>
+            <div class="absolute top-8 right-2 w-3 h-3 sm:w-4 sm:h-4 md:w-6 md:h-6 lg:w-8 lg:h-8 xl:w-10 xl:h-10 bg-white bg-opacity-5 rounded-full blur-lg"></div>
+            <div class="absolute bottom-2 left-1/4 w-4 h-4 sm:w-6 sm:h-6 md:w-8 md:h-8 lg:w-10 lg:h-10 xl:w-12 xl:h-12 bg-white bg-opacity-5 rounded-full blur-2xl"></div>
         </div>
 
-        <div class="relative z-10 flex flex-col h-full p-3 sm:p-4 md:p-6">
-            <!-- Header ajustado -->
-            <div class="text-center mb-4 sm:mb-6 lg:mb-8">
-                <div class="mb-3 sm:mb-4 lg:mb-6">
-                    <div class="inline-block p-2 sm:p-3 lg:p-4 bg-white rounded-full mb-2 sm:mb-3">
-                        <img src="{{ asset('images/logo.png') }}" alt="Club Velocce Logo" class="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 lg:w-32 lg:h-32 object-contain">
+        <div class="relative z-10 flex flex-col h-full p-1 sm:p-2 md:p-3 lg:p-4">
+            <!-- Header compacto -->
+            <div class="text-center mb-1 sm:mb-2 md:mb-3 lg:mb-4 flex-shrink-0">
+                <div class="mb-1 sm:mb-2">
+                    <div class="inline-block p-1 sm:p-2 md:p-3 bg-white rounded-full mb-1">
+                        <img src="{{ asset('images/logo.png') }}" alt="Club Velocce Logo" class="w-6 h-6 sm:w-8 sm:h-8 md:w-10 md:h-10 lg:w-12 lg:h-12 xl:w-14 xl:h-14 object-contain">
                     </div>
                 </div>
-                <p class="text-blue-200 text-sm sm:text-lg lg:text-xl font-light">Sistema de Registro de Ingreso</p>
-                <div class="mt-2 sm:mt-3 text-blue-300 text-sm sm:text-base lg:text-lg">
+                <p class="text-blue-200 text-xs sm:text-sm md:text-base lg:text-lg font-light">Sistema de Registro de Ingreso</p>
+                <div class="mt-1 text-blue-300 text-xs sm:text-sm md:text-base">
                     @php
                         $fechaEspanol = [
                             'Monday' => 'Lunes',
@@ -45,7 +45,7 @@
                     @endphp
                     {{ $fechaEspanolizada }}
                 </div>
-                <div class="mt-1 sm:mt-2 text-blue-300 text-lg sm:text-xl lg:text-2xl font-semibold" x-data="{ 
+                <div class="mt-1 text-blue-300 text-sm sm:text-base md:text-lg lg:text-xl xl:text-2xl font-semibold" x-data="{ 
                     time: '{{ now()->format('H:i:s') }}',
                     updateTime() {
                         const now = new Date();
@@ -63,60 +63,81 @@
             </div>
 
             <!-- Formulario Principal centrado y ajustado -->
-            <div class="flex-1 flex items-center justify-center px-2 sm:px-4">
-                <div class="max-w-sm sm:max-w-md lg:max-w-lg w-full">
-                    <div class="bg-white bg-opacity-95 backdrop-blur-sm rounded-2xl sm:rounded-3xl shadow-2xl p-4 sm:p-6 lg:p-8 border border-white border-opacity-20">
-                        <form wire:submit.prevent="registrarIngreso" class="space-y-4 sm:space-y-6">
-                            <div class="text-center mb-4 sm:mb-6">
-                                <h2 class="text-xl sm:text-2xl font-bold text-gray-800 mb-2">Registra tu Ingreso</h2>
-                                <p class="text-gray-600 text-base sm:text-lg">Ingresa tu número de documento</p>
+            <div class="flex-1 flex items-center justify-center px-1 sm:px-2 md:px-3 lg:px-4 min-h-0">
+                <div class="w-full max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg xl:max-w-xl">
+                    <div class="bg-white bg-opacity-95 backdrop-blur-sm rounded-lg sm:rounded-xl md:rounded-2xl shadow-2xl p-2 sm:p-3 md:p-4 lg:p-6 border border-white border-opacity-20">
+                        <form wire:submit.prevent="registrarIngreso" class="space-y-2 sm:space-y-3 md:space-y-4">
+                            <div class="text-center mb-2 sm:mb-3 md:mb-4">
+                                <h2 class="text-sm sm:text-base md:text-lg lg:text-xl xl:text-2xl font-bold text-gray-800 mb-1">Registra tu Ingreso</h2>
+                                <p class="text-gray-600 text-xs sm:text-sm md:text-base lg:text-lg">Ingresa tu número de documento</p>
                             </div>
 
                             <div>
-
                                 <input 
                                     type="text" 
                                     id="documento"
                                     wire:model="documento"
                                     wire:keydown.enter="registrarIngreso"
-                                    class="w-full px-4 sm:px-6 py-3 sm:py-5 text-xl sm:text-2xl border-2 sm:border-3 border-gray-300 rounded-xl sm:rounded-2xl focus:ring-4 focus:ring-[#0889ff] focus:border-[#0889ff] text-center font-mono bg-gray-50 transition-all duration-300 hover:bg-white"
+                                    class="w-full px-2 sm:px-3 md:px-4 lg:px-6 py-2 sm:py-3 md:py-4 lg:py-5 text-sm sm:text-base md:text-lg lg:text-xl border-2 border-gray-300 rounded-lg sm:rounded-xl focus:ring-4 focus:ring-[#0889ff] focus:border-[#0889ff] text-center font-mono bg-gray-50 transition-all duration-300 hover:bg-white"
                                     placeholder="12345678"
                                     autofocus
                                     maxlength="20"
                                 >
                                 @error('documento') 
-                                    <p class="mt-2 sm:mt-3 text-red-600 text-base sm:text-lg text-center animate-pulse">{{ $message }}</p>
+                                    <p class="mt-1 text-red-600 text-xs sm:text-sm md:text-base text-center animate-pulse">{{ $message }}</p>
                                 @enderror
                             </div>
 
                             <button 
                                 type="submit"
-                                class="w-full bg-gradient-to-r from-[#0889ff] to-[#0677e0] hover:from-[#0677e0] hover:to-[#0565c4] text-white font-bold py-3 sm:py-5 px-6 sm:px-8 rounded-xl sm:rounded-2xl text-lg sm:text-xl transition-all duration-300 shadow-xl transform hover:scale-105 hover:shadow-2xl focus:outline-none focus:ring-4 focus:ring-[#0889ff] focus:ring-opacity-50"
+                                class="w-full bg-gradient-to-r from-[#0889ff] to-[#0677e0] hover:from-[#0677e0] hover:to-[#0565c4] text-white font-bold py-2 sm:py-3 md:py-4 lg:py-5 px-2 sm:px-3 md:px-4 lg:px-6 rounded-lg sm:rounded-xl text-sm sm:text-base md:text-lg lg:text-xl transition-all duration-300 shadow-xl transform hover:scale-105 hover:shadow-2xl focus:outline-none focus:ring-4 focus:ring-[#0889ff] focus:ring-opacity-50"
                                 wire:loading.attr="disabled"
                                 wire:loading.class="opacity-50 cursor-not-allowed transform-none"
                             >
                                 <span wire:loading.remove class="flex items-center justify-center">
-                                    <svg class="w-5 h-5 sm:w-6 sm:h-6 mr-2 sm:mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg class="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 mr-1 sm:mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                                     </svg>
-                                    Registrar Ingreso
+                                    <span class="hidden sm:inline">Registrar Ingreso</span>
+                                    <span class="sm:hidden">Registrar</span>
                                 </span>
                                 <span wire:loading class="flex items-center justify-center">
-                                    <svg class="animate-spin w-5 h-5 sm:w-6 sm:h-6 mr-2 sm:mr-3" fill="none" viewBox="0 0 24 24">
+                                    <svg class="animate-spin w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 mr-1 sm:mr-2" fill="none" viewBox="0 0 24 24">
                                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                     </svg>
-                                    Procesando...
+                                    <span class="hidden sm:inline">Procesando...</span>
+                                    <span class="sm:hidden">...</span>
                                 </span>
                             </button>
                         </form>
+                        
+                        <!-- Botón para ingreso ocasional -->
+                        <div class="mt-2 sm:mt-3 md:mt-4 pt-2 sm:pt-3 md:pt-4 border-t border-gray-200">
+                            <button 
+                                type="button"
+                                wire:click="abrirModalIngresoOcasional"
+                                class="w-full bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-bold py-2 sm:py-3 md:py-4 lg:py-5 px-2 sm:px-3 md:px-4 lg:px-6 rounded-lg sm:rounded-xl transition-all duration-300 text-xs sm:text-sm md:text-base lg:text-lg shadow-lg transform hover:scale-105 hover:shadow-xl focus:outline-none focus:ring-4 focus:ring-orange-500 focus:ring-opacity-50"
+                            >
+                                <span class="flex items-center justify-center">
+                                    <svg class="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 mr-1 sm:mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                                    </svg>
+                                    <span class="hidden sm:inline">Ingreso Ocasional</span>
+                                    <span class="sm:hidden">Ocasional</span>
+                                </span>
+                            </button>
+                            <p class="text-center text-gray-500 text-xs sm:text-sm md:text-base mt-1">
+                                Para usuarios que pagan por día
+                            </p>
+                        </div>
                     </div>
                 </div>
             </div>
 
             <!-- Footer compacto -->
-            <div class="text-center py-2 sm:py-4">
-                <div class="text-blue-200 text-xs sm:text-sm mb-1 sm:mb-2">
+            <div class="text-center py-1 sm:py-2 md:py-3 lg:py-4 flex-shrink-0">
+                <div class="text-blue-200 text-xs sm:text-sm md:text-base mb-1">
                     <p>{{ \App\Models\Configuracion::obtener('kiosko_footer_ayuda', '¿Problemas para ingresar? Contacta a recepción') }}</p>
                 </div>
                 <div class="text-blue-300 text-xs opacity-75">
@@ -136,38 +157,38 @@
                 x-transition:leave="transition ease-in duration-300"
                 x-transition:leave-start="opacity-100 transform scale-100"
                 x-transition:leave-end="opacity-0 transform scale-90"
-                class="fixed inset-0 z-50 flex items-center justify-center p-4"
+                class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-3 md:p-4 lg:p-6"
                 style="background-color: rgba(0, 0, 0, 0.5);"
             >
-                <div class="max-w-md w-full bg-white rounded-2xl shadow-2xl p-6 border-2 
+                <div class="w-full max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg xl:max-w-xl bg-white rounded-lg sm:rounded-xl md:rounded-2xl shadow-2xl p-3 sm:p-4 md:p-6 lg:p-8 border-2 
                     {{ $tipo === 'success' ? 'border-green-300' : '' }}
                     {{ $tipo === 'error' ? 'border-red-300' : '' }}
                     {{ $tipo === 'warning' ? 'border-yellow-300' : '' }}
                 ">
                     <div class="text-center">
-                        <div class="mb-4">
+                        <div class="mb-2 sm:mb-3 md:mb-4 lg:mb-6">
                             @if($tipo === 'success')
-                                <div class="w-16 h-16 mx-auto bg-green-100 rounded-full flex items-center justify-center">
-                                    <svg class="w-8 h-8 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                                <div class="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 lg:w-16 lg:h-16 mx-auto bg-green-100 rounded-full flex items-center justify-center">
+                                    <svg class="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 lg:w-8 lg:h-8 text-green-600" fill="currentColor" viewBox="0 0 20 20">
                                         <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
                                     </svg>
                                 </div>
                             @elseif($tipo === 'error')
-                                <div class="w-16 h-16 mx-auto bg-red-100 rounded-full flex items-center justify-center">
-                                    <svg class="w-8 h-8 text-red-600" fill="currentColor" viewBox="0 0 20 20">
+                                <div class="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 lg:w-16 lg:h-16 mx-auto bg-red-100 rounded-full flex items-center justify-center">
+                                    <svg class="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 lg:w-8 lg:h-8 text-red-600" fill="currentColor" viewBox="0 0 20 20">
                                         <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
                                     </svg>
                                 </div>
                             @else
-                                <div class="w-16 h-16 mx-auto bg-yellow-100 rounded-full flex items-center justify-center">
-                                    <svg class="w-8 h-8 text-yellow-600" fill="currentColor" viewBox="0 0 20 20">
+                                <div class="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 lg:w-16 lg:h-16 mx-auto bg-yellow-100 rounded-full flex items-center justify-center">
+                                    <svg class="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 lg:w-8 lg:h-8 text-yellow-600" fill="currentColor" viewBox="0 0 20 20">
                                         <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
                                     </svg>
                                 </div>
                             @endif
                         </div>
                         
-                        <h3 class="text-xl font-bold mb-3 
+                        <h3 class="text-base sm:text-lg md:text-xl lg:text-2xl xl:text-3xl font-bold mb-1 sm:mb-2 md:mb-3 lg:mb-4 
                             {{ $tipo === 'success' ? 'text-green-800' : '' }}
                             {{ $tipo === 'error' ? 'text-red-800' : '' }}
                             {{ $tipo === 'warning' ? 'text-yellow-800' : '' }}
@@ -181,12 +202,118 @@
                             @endif
                         </h3>
                         
-                        <div class="whitespace-pre-line text-lg leading-relaxed font-medium 
+                        <div class="whitespace-pre-line text-xs sm:text-sm md:text-base lg:text-lg leading-relaxed font-medium 
                             {{ $tipo === 'success' ? 'text-green-800' : '' }}
                             {{ $tipo === 'error' ? 'text-red-800' : '' }}
                             {{ $tipo === 'warning' ? 'text-yellow-800' : '' }}
                         ">{!! nl2br(e($mensaje)) !!}</div>
                     </div>
+                </div>
+            </div>
+        @endif
+
+        <!-- Modal de Ingreso Ocasional -->
+        @if($showModalIngresoOcasional)
+            <div 
+                x-data="{ show: true }" 
+                x-show="show" 
+                x-transition:enter="transition ease-out duration-300"
+                x-transition:enter-start="opacity-0"
+                x-transition:enter-end="opacity-100"
+                x-transition:leave="transition ease-in duration-200"
+                x-transition:leave-start="opacity-100"
+                x-transition:leave-end="opacity-0"
+                class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-3 md:p-4 lg:p-6"
+                style="background-color: rgba(0, 0, 0, 0.5);"
+            >
+                <div 
+                    x-show="show"
+                    x-transition:enter="transition ease-out duration-300"
+                    x-transition:enter-start="opacity-0 transform scale-95"
+                    x-transition:enter-end="opacity-100 transform scale-100"
+                    x-transition:leave="transition ease-in duration-200"
+                    x-transition:leave-start="opacity-100 transform scale-100"
+                    x-transition:leave-end="opacity-0 transform scale-95"
+                    class="w-full max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg xl:max-w-xl bg-white rounded-lg sm:rounded-xl md:rounded-2xl shadow-2xl p-3 sm:p-4 md:p-6 lg:p-8 border-2 border-orange-300"
+                >
+                    <div class="text-center mb-3 sm:mb-4 md:mb-5 lg:mb-6">
+                        <div class="w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 lg:w-16 lg:h-16 mx-auto bg-orange-100 rounded-full flex items-center justify-center mb-2 sm:mb-3">
+                            <svg class="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 lg:w-8 lg:h-8 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                            </svg>
+                        </div>
+                        <h3 class="text-base sm:text-lg md:text-xl lg:text-2xl xl:text-3xl font-bold text-gray-800 mb-1">Ingreso Ocasional</h3>
+                        <p class="text-gray-600 text-xs sm:text-sm md:text-base lg:text-lg">Registra un usuario que paga por día</p>
+                    </div>
+
+                    <form wire:submit.prevent="registrarIngresoOcasional" class="space-y-2 sm:space-y-3 md:space-y-4 lg:space-y-6">
+                        <div>
+                            <label for="nombreOcasional" class="block text-xs sm:text-sm md:text-base lg:text-lg font-medium text-gray-700 mb-1">Nombre Completo</label>
+                            <input 
+                                type="text" 
+                                id="nombreOcasional"
+                                wire:model="nombreOcasional"
+                                class="w-full px-2 sm:px-3 md:px-4 lg:px-6 py-2 sm:py-3 md:py-4 lg:py-5 border-2 border-gray-300 rounded-lg sm:rounded-xl focus:ring-4 focus:ring-orange-500 focus:border-orange-500 text-center font-medium text-xs sm:text-sm md:text-base lg:text-lg transition-all duration-300"
+                                placeholder="Juan Pérez"
+                                autofocus
+                            >
+                            @error('nombreOcasional') 
+                                <p class="mt-1 text-red-600 text-xs sm:text-sm text-center">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="documentoOcasional" class="block text-xs sm:text-sm md:text-base lg:text-lg font-medium text-gray-700 mb-1">Documento (Opcional)</label>
+                            <input 
+                                type="text" 
+                                id="documentoOcasional"
+                                wire:model="documentoOcasional"
+                                class="w-full px-2 sm:px-3 md:px-4 lg:px-6 py-2 sm:py-3 md:py-4 lg:py-5 border-2 border-gray-300 rounded-lg sm:rounded-xl focus:ring-4 focus:ring-orange-500 focus:border-orange-500 text-center font-mono text-xs sm:text-sm md:text-base lg:text-lg transition-all duration-300"
+                                placeholder="12345678 (opcional)"
+                            >
+                            @error('documentoOcasional') 
+                                <p class="mt-1 text-red-600 text-xs sm:text-sm text-center">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div>
+                            <label for="valorIngresoOcasional" class="block text-xs sm:text-sm md:text-base lg:text-lg font-medium text-gray-700 mb-1">Valor a Pagar</label>
+                            <div class="relative">
+                                <span class="absolute left-2 sm:left-3 md:left-4 lg:left-6 top-1/2 transform -translate-y-1/2 text-gray-500 font-bold text-xs sm:text-sm md:text-base lg:text-lg">$</span>
+                                <input 
+                                    type="number" 
+                                    id="valorIngresoOcasional"
+                                    wire:model="valorIngresoOcasional"
+                                    class="w-full pl-4 sm:pl-6 md:pl-8 lg:pl-12 pr-2 sm:pr-3 md:pr-4 lg:pr-6 py-2 sm:py-3 md:py-4 lg:py-5 border-2 border-gray-300 rounded-lg sm:rounded-xl focus:ring-4 focus:ring-orange-500 focus:border-orange-500 text-center font-mono text-xs sm:text-sm md:text-base lg:text-lg transition-all duration-300"
+                                    placeholder="15000"
+                                    min="0"
+                                    step="100"
+                                >
+                            </div>
+                            @error('valorIngresoOcasional') 
+                                <p class="mt-1 text-red-600 text-xs sm:text-sm text-center">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div class="flex space-x-2 sm:space-x-3 md:space-x-4 pt-2 sm:pt-3 md:pt-4 lg:pt-6">
+                            <button 
+                                type="button"
+                                wire:click="cerrarModalIngresoOcasional"
+                                class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-2 sm:py-3 md:py-4 lg:py-5 px-2 sm:px-3 md:px-4 lg:px-6 rounded-lg sm:rounded-xl transition-all duration-300 text-xs sm:text-sm md:text-base lg:text-lg"
+                            >
+                                Cancelar
+                            </button>
+                            <button 
+                                type="submit"
+                                class="flex-1 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-bold py-2 sm:py-3 md:py-4 lg:py-5 px-2 sm:px-3 md:px-4 lg:px-6 rounded-lg sm:rounded-xl transition-all duration-300 shadow-lg transform hover:scale-105 text-xs sm:text-sm md:text-base lg:text-lg"
+                                wire:loading.attr="disabled"
+                                wire:loading.class="opacity-50 cursor-not-allowed transform-none"
+                            >
+                                <span wire:loading.remove>Registrar</span>
+                                <span wire:loading>Procesando...</span>
+                            </button>
+                        </div>
+                    </form>
                 </div>
             </div>
         @endif
@@ -221,6 +348,142 @@
         html, body {
             overflow: hidden;
             height: 100vh;
+            height: 100dvh;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Asegurar que el contenedor principal use toda la altura disponible */
+        .h-screen {
+            height: 100vh;
+            height: 100dvh;
+        }
+
+        /* Optimizar para pantallas muy pequeñas */
+        @media (max-height: 500px) {
+            .text-xs { font-size: 0.75rem; }
+            .text-sm { font-size: 0.875rem; }
+            .text-base { font-size: 1rem; }
+            .text-lg { font-size: 1.125rem; }
+            .text-xl { font-size: 1.25rem; }
+            .text-2xl { font-size: 1.5rem; }
+            .text-3xl { font-size: 1.875rem; }
+            .text-4xl { font-size: 2.25rem; }
+            
+            .p-1 { padding: 0.25rem; }
+            .p-2 { padding: 0.5rem; }
+            .p-3 { padding: 0.75rem; }
+            .p-4 { padding: 1rem; }
+            .p-5 { padding: 1.25rem; }
+            .p-6 { padding: 1.5rem; }
+            
+            .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+            .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+            .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+            .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+            .py-5 { padding-top: 1.25rem; padding-bottom: 1.25rem; }
+            .py-6 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+            
+            .px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
+            .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+            .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+            .px-4 { padding-left: 1rem; padding-right: 1rem; }
+            .px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+            
+            .mb-1 { margin-bottom: 0.25rem; }
+            .mb-2 { margin-bottom: 0.5rem; }
+            .mb-3 { margin-bottom: 0.75rem; }
+            .mb-4 { margin-bottom: 1rem; }
+            .mb-5 { margin-bottom: 1.25rem; }
+            .mb-6 { margin-bottom: 1.5rem; }
+            
+            .mt-1 { margin-top: 0.25rem; }
+            .mt-2 { margin-top: 0.5rem; }
+            .mt-3 { margin-top: 0.75rem; }
+            .mt-4 { margin-top: 1rem; }
+            .mt-5 { margin-top: 1.25rem; }
+            .mt-6 { margin-top: 1.5rem; }
+            
+            .w-6 { width: 1.5rem; }
+            .w-8 { width: 2rem; }
+            .w-10 { width: 2.5rem; }
+            .w-12 { width: 3rem; }
+            .w-14 { width: 3.5rem; }
+            .w-16 { width: 4rem; }
+            .w-20 { width: 5rem; }
+            .w-24 { width: 6rem; }
+            
+            .h-6 { height: 1.5rem; }
+            .h-8 { height: 2rem; }
+            .h-10 { height: 2.5rem; }
+            .h-12 { height: 3rem; }
+            .h-14 { height: 3.5rem; }
+            .h-16 { height: 4rem; }
+            .h-20 { height: 5rem; }
+            .h-24 { height: 6rem; }
+            
+            .max-w-xs { max-width: 20rem; }
+            .max-w-sm { max-width: 24rem; }
+            .max-w-md { max-width: 28rem; }
+            .max-w-lg { max-width: 32rem; }
+            .max-w-xl { max-width: 36rem; }
+            .max-w-2xl { max-width: 42rem; }
+            
+            .rounded-lg { border-radius: 0.5rem; }
+            .rounded-xl { border-radius: 0.75rem; }
+            .rounded-2xl { border-radius: 1rem; }
+            
+            .space-y-1 > * + * { margin-top: 0.25rem; }
+            .space-y-2 > * + * { margin-top: 0.5rem; }
+            .space-y-3 > * + * { margin-top: 0.75rem; }
+            .space-y-4 > * + * { margin-top: 1rem; }
+            .space-y-5 > * + * { margin-top: 1.25rem; }
+            .space-y-6 > * + * { margin-top: 1.5rem; }
+            
+            .space-x-1 > * + * { margin-left: 0.25rem; }
+            .space-x-2 > * + * { margin-left: 0.5rem; }
+            .space-x-3 > * + * { margin-left: 0.75rem; }
+            .space-x-4 > * + * { margin-left: 1rem; }
+            
+            .mr-1 { margin-right: 0.25rem; }
+            .mr-2 { margin-right: 0.5rem; }
+            .mr-3 { margin-right: 0.75rem; }
+            
+            .left-1 { left: 0.25rem; }
+            .left-2 { left: 0.5rem; }
+            .left-3 { left: 0.75rem; }
+            .left-4 { left: 1rem; }
+            .left-6 { left: 1.5rem; }
+            .left-8 { left: 2rem; }
+            
+            .pl-4 { padding-left: 1rem; }
+            .pl-6 { padding-left: 1.5rem; }
+            .pl-8 { padding-left: 2rem; }
+            .pl-12 { padding-left: 3rem; }
+            
+            .pr-2 { padding-right: 0.5rem; }
+            .pr-3 { padding-right: 0.75rem; }
+            .pr-4 { padding-right: 1rem; }
+            .pr-6 { padding-right: 1.5rem; }
+            
+            .inline { display: inline; }
+            .hidden { display: none; }
+        }
+
+        /* Optimizar para pantallas muy anchas */
+        @media (min-width: 1920px) {
+            .max-w-xl { max-width: 36rem; }
+            .max-w-2xl { max-width: 42rem; }
+        }
+
+        /* Asegurar que el contenido se ajuste perfectamente */
+        .flex-1 {
+            flex: 1 1 0%;
+            min-height: 0;
+        }
+
+        .min-h-0 {
+            min-height: 0;
         }
     </style>
 

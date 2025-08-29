@@ -71,6 +71,11 @@ class EstadisticasGimnasio extends BaseWidget
                 ->descriptionIcon($this->getTendenciaIcon($ingresosEstaSemana, $ingresosSemanaAnterior))
                 ->color($this->getTendenciaColor($ingresosEstaSemana, $ingresosSemanaAnterior)),
 
+            Stat::make('Ingresos Ocasionales', $this->getIngresosOcasionalesEsteMes())
+                ->description('Pago por día este mes')
+                ->descriptionIcon('heroicon-m-currency-dollar')
+                ->color('warning'),
+
             // 📈 CRECIMIENTO Y ANÁLISIS
             Stat::make('Nuevas Este Mes', $membresasNuevasEsteMes)
                 ->description('Membresías nuevas en ' . now()->format('M Y'))
@@ -263,8 +268,16 @@ class EstadisticasGimnasio extends BaseWidget
         $inicioMes = now()->startOfMonth();
         $finMes = now()->endOfMonth();
 
-        return Membresia::whereBetween('created_at', [$inicioMes, $finMes])
+        // Revenue de membresías
+        $revenueMembresias = Membresia::whereBetween('created_at', [$inicioMes, $finMes])
             ->sum('valor_pagado') ?: 0;
+
+        // Revenue de ingresos ocasionales
+        $revenueIngresosOcasionales = Ingreso::where('es_ocasional', true)
+            ->whereBetween('fecha', [$inicioMes, $finMes])
+            ->sum('valor_pagado') ?: 0;
+
+        return $revenueMembresias + $revenueIngresosOcasionales;
     }
 
     /**
@@ -275,8 +288,16 @@ class EstadisticasGimnasio extends BaseWidget
         $inicioMesAnterior = now()->subMonth()->startOfMonth();
         $finMesAnterior = now()->subMonth()->endOfMonth();
 
-        return Membresia::whereBetween('created_at', [$inicioMesAnterior, $finMesAnterior])
+        // Revenue de membresías
+        $revenueMembresias = Membresia::whereBetween('created_at', [$inicioMesAnterior, $finMesAnterior])
             ->sum('valor_pagado') ?: 0;
+
+        // Revenue de ingresos ocasionales
+        $revenueIngresosOcasionales = Ingreso::where('es_ocasional', true)
+            ->whereBetween('fecha', [$inicioMesAnterior, $finMesAnterior])
+            ->sum('valor_pagado') ?: 0;
+
+        return $revenueMembresias + $revenueIngresosOcasionales;
     }
 
     /**
@@ -494,5 +515,18 @@ class EstadisticasGimnasio extends BaseWidget
         } else {
             return 'danger';   // Rojo: Crítico
         }
+    }
+
+    /**
+     * Obtiene el número de ingresos ocasionales este mes
+     */
+    private function getIngresosOcasionalesEsteMes(): int
+    {
+        $inicioMes = now()->startOfMonth();
+        $finMes = now()->endOfMonth();
+
+        return Ingreso::where('es_ocasional', true)
+            ->whereBetween('fecha', [$inicioMes, $finMes])
+            ->count();
     }
 }

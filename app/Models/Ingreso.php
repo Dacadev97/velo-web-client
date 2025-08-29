@@ -13,11 +13,15 @@ class Ingreso extends Model
         'user_id',
         'fecha',
         'hora',
+        'valor_pagado',
+        'es_ocasional',
     ];
 
     protected $casts = [
         'fecha' => 'date',
         'hora' => 'datetime:H:i',
+        'valor_pagado' => 'decimal:2',
+        'es_ocasional' => 'boolean',
     ];
 
     // Relaciones
