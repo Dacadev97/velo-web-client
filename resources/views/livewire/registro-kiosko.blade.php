@@ -8,7 +8,7 @@
             <div class="absolute bottom-2 left-1/4 w-4 h-4 sm:w-6 sm:h-6 md:w-8 md:h-8 lg:w-10 lg:h-10 xl:w-12 xl:h-12 bg-white bg-opacity-5 rounded-full blur-2xl"></div>
         </div>
 
-        <div class="relative z-10 flex flex-col h-full p-1 sm:p-2 md:p-3 lg:p-4" style="height: 100vh; padding-bottom: 80px;">
+        <div class="relative z-10 flex flex-col h-full p-1 sm:p-2 md:p-3 lg:p-4" style="height: 100vh; padding-bottom: 90px;">
             <!-- Header compacto -->
             <div class="text-center mb-1 sm:mb-2 md:mb-3 lg:mb-4 flex-shrink-0">
                 <div class="mb-1 sm:mb-2">
@@ -63,7 +63,7 @@
             </div>
 
             <!-- Formulario Principal centrado y ajustado -->
-            <div class="flex-1 flex items-center justify-center px-1 sm:px-2 md:px-3 lg:px-4 min-h-0" style="max-height: calc(100vh - 300px);">
+            <div class="flex-1 flex items-center justify-center px-1 sm:px-2 md:px-3 lg:px-4 min-h-0" style="max-height: calc(100vh - 320px);">
                 <div class="w-full max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg xl:max-w-xl">
                     <div class="bg-white bg-opacity-95 backdrop-blur-sm rounded-lg sm:rounded-xl md:rounded-2xl shadow-2xl p-2 sm:p-3 md:p-4 lg:p-6 border border-white border-opacity-20">
                         <form wire:submit.prevent="registrarIngreso" class="space-y-2 sm:space-y-3 md:space-y-4">
@@ -136,7 +136,7 @@
             </div>
 
             <!-- Footer compacto -->
-            <div class="text-center py-2 sm:py-3 md:py-4 lg:py-5 flex-shrink-0 " style="min-height: 80px; position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;">
+            <div class="text-center py-2 sm:py-3 md:py-4 lg:py-5 flex-shrink-0 bg-gradient-to-br from-blue-900 via-[#0889ff] to-indigo-900" style="min-height: 80px; position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; box-shadow: 0 -2px 10px rgba(0,0,0,0.3);">
                 <div class="text-blue-200 text-xs sm:text-sm md:text-base mb-1">
                     <p>{{ \App\Models\Configuracion::obtener('kiosko_footer_ayuda', '¿Problemas para ingresar? Contacta a recepción') }}</p>
                 </div>
