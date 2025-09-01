@@ -45,7 +45,7 @@
                     @endphp
                     {{ $fechaEspanolizada }}
                 </div>
-                <div class="mt-0 sm:mt-1 text-blue-300 text-xs sm:text-sm md:text-base lg:text-lg xl:text-xl font-semibold" x-data="{ 
+<div class="mt-0 sm:mt-1 text-blue-300 text-xs sm:text-sm md:text-base lg:text-lg xl:text-2xl font-semibold" x-data="{
                     time: '{{ now()->format('H:i:s') }}',
                     updateTime() {
                         const now = new Date();
@@ -64,7 +64,7 @@
 
             <!-- Formulario Principal centrado y ajustado -->
             <div class="flex-1 flex items-center justify-center px-1 sm:px-2 md:px-3 min-h-0 overflow-hidden">
-                <div class="w-full max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg" style="max-height: 100%;">
+                    <div class="w-full max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg xl:max-w-xl" style="max-height: 100%;">
                     <div class="bg-white bg-opacity-95 backdrop-blur-sm rounded-lg sm:rounded-xl md:rounded-2xl shadow-2xl p-2 sm:p-3 md:p-4 border border-white border-opacity-20">
                         <form wire:submit.prevent="registrarIngreso" class="space-y-2 sm:space-y-3 md:space-y-4">
                             <div class="text-center mb-1 sm:mb-2 md:mb-3">
