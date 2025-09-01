@@ -1,23 +1,23 @@
 <div>
-    <div class="h-screen bg-gradient-to-br from-blue-900 via-[#0889ff] to-indigo-900 relative overflow-hidden flex flex-col">
+    <div class="h-screen bg-gradient-to-br from-blue-900 via-[#0889ff] to-indigo-900 fixed inset-0 overflow-hidden flex flex-col w-screen">
         <!-- Elementos decorativos de fondo -->
         <div class="absolute inset-0 bg-black bg-opacity-20"></div>
         <div class="absolute top-0 left-0 w-full h-full pointer-events-none">
-            <div class="absolute top-2 left-2 w-4 h-4 sm:w-6 sm:h-6 md:w-8 md:h-8 lg:w-10 lg:h-10 xl:w-12 xl:h-12 bg-white bg-opacity-10 rounded-full blur-xl"></div>
-            <div class="absolute top-8 right-2 w-3 h-3 sm:w-4 sm:h-4 md:w-6 md:h-6 lg:w-8 lg:h-8 xl:w-10 xl:h-10 bg-white bg-opacity-5 rounded-full blur-lg"></div>
-            <div class="absolute bottom-2 left-1/4 w-4 h-4 sm:w-6 sm:h-6 md:w-8 md:h-8 lg:w-10 lg:h-10 xl:w-12 xl:h-12 bg-white bg-opacity-5 rounded-full blur-2xl"></div>
+            <div class="absolute top-2 left-2 w-4 h-4 sm:w-6 sm:h-6 md:w-8 md:h-8 bg-white bg-opacity-10 rounded-full blur-xl"></div>
+            <div class="absolute top-8 right-2 w-3 h-3 sm:w-4 sm:h-4 md:w-6 md:h-6 bg-white bg-opacity-5 rounded-full blur-lg"></div>
+            <div class="absolute bottom-2 left-1/4 w-4 h-4 sm:w-6 sm:h-6 md:w-8 md:h-8 bg-white bg-opacity-5 rounded-full blur-2xl"></div>
         </div>
 
-        <div class="relative z-10 flex flex-col h-full p-1 sm:p-2 md:p-3 lg:p-4" style="height: 100vh; padding-bottom: 80px;">
-            <!-- Header compacto -->
-            <div class="text-center mb-1 sm:mb-2 md:mb-3 lg:mb-4 flex-shrink-0">
-                <div class="mb-1 sm:mb-2">
-                    <div class="inline-block p-1 sm:p-2 md:p-3 bg-white rounded-full mb-1">
-                        <img src="{{ asset('images/logo.png') }}" alt="Club Velocce Logo" class="w-6 h-6 sm:w-8 sm:h-8 md:w-10 md:h-10 lg:w-12 lg:h-12 xl:w-14 xl:h-14 object-contain">
+        <div class="relative z-10 flex flex-col h-full p-1 sm:p-2 md:p-3" style="height: calc(100vh - 7rem); overflow: hidden;">
+            <!-- Header compacto y adaptable -->
+            <div class="text-center mb-0 sm:mb-1 md:mb-2 lg:mb-3 flex-shrink-0" style="max-height: 30vh;">
+                <div class="mb-0 sm:mb-1">
+                    <div class="inline-block p-1 sm:p-2 md:p-3 bg-white rounded-full shadow-lg" style="max-width: 90%;">
+                        <img src="{{ asset('images/logo.png') }}" alt="Club Velocce Logo" class="w-8 h-8 sm:w-12 sm:h-12 md:w-16 md:h-16 lg:w-20 lg:h-20 xl:w-24 xl:h-24 object-contain" style="max-height: 15vh;">
                     </div>
                 </div>
-                <p class="text-blue-200 text-xs sm:text-sm md:text-base lg:text-lg font-light">Sistema de Registro de Ingreso</p>
-                <div class="mt-1 text-blue-300 text-xs sm:text-sm md:text-base">
+                <p class="text-blue-200 text-xs sm:text-sm md:text-base lg:text-lg font-medium">Sistema de Registro de Ingreso</p>
+                <div class="mt-0 sm:mt-1 text-blue-300 text-xs sm:text-xs md:text-sm lg:text-base">
                     @php
                         $fechaEspanol = [
                             'Monday' => 'Lunes',
@@ -45,7 +45,7 @@
                     @endphp
                     {{ $fechaEspanolizada }}
                 </div>
-                <div class="mt-1 text-blue-300 text-sm sm:text-base md:text-lg lg:text-xl xl:text-2xl font-semibold" x-data="{ 
+<div class="mt-0 sm:mt-1 text-blue-300 text-xs sm:text-sm md:text-base lg:text-lg xl:text-2xl font-semibold" x-data="{
                     time: '{{ now()->format('H:i:s') }}',
                     updateTime() {
                         const now = new Date();
@@ -63,13 +63,13 @@
             </div>
 
             <!-- Formulario Principal centrado y ajustado -->
-            <div class="flex-1 flex items-center justify-center px-1 sm:px-2 md:px-3 lg:px-4 min-h-0" style="max-height: calc(100vh - 300px);">
-                <div class="w-full max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg xl:max-w-xl">
-                    <div class="bg-white bg-opacity-95 backdrop-blur-sm rounded-lg sm:rounded-xl md:rounded-2xl shadow-2xl p-2 sm:p-3 md:p-4 lg:p-6 border border-white border-opacity-20">
+            <div class="flex-1 flex items-center justify-center px-1 sm:px-2 md:px-3 min-h-0 overflow-hidden">
+                    <div class="w-full max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg xl:max-w-xl" style="max-height: 100%;">
+                    <div class="bg-white bg-opacity-95 backdrop-blur-sm rounded-lg sm:rounded-xl md:rounded-2xl shadow-2xl p-2 sm:p-3 md:p-4 border border-white border-opacity-20">
                         <form wire:submit.prevent="registrarIngreso" class="space-y-2 sm:space-y-3 md:space-y-4">
-                            <div class="text-center mb-2 sm:mb-3 md:mb-4">
-                                <h2 class="text-sm sm:text-base md:text-lg lg:text-xl xl:text-2xl font-bold text-gray-800 mb-1">Registra tu Ingreso</h2>
-                                <p class="text-gray-600 text-xs sm:text-sm md:text-base lg:text-lg">Ingresa tu número de documento</p>
+                            <div class="text-center mb-1 sm:mb-2 md:mb-3">
+                                <h2 class="text-sm sm:text-base md:text-lg lg:text-lg font-bold text-gray-800 mb-0 sm:mb-1">Registra tu Ingreso</h2>
+                                <p class="text-gray-600 text-xs sm:text-xs md:text-sm">Ingresa tu número de documento</p>
                             </div>
 
                             <div>
@@ -78,7 +78,7 @@
                                     id="documento"
                                     wire:model="documento"
                                     wire:keydown.enter="registrarIngreso"
-                                    class="w-full px-2 sm:px-3 md:px-4 lg:px-6 py-2 sm:py-3 md:py-4 lg:py-5 text-sm sm:text-base md:text-lg lg:text-xl border-2 border-gray-300 rounded-lg sm:rounded-xl focus:ring-4 focus:ring-[#0889ff] focus:border-[#0889ff] text-center font-mono bg-gray-50 transition-all duration-300 hover:bg-white"
+                                    class="w-full px-2 sm:px-3 md:px-4 py-1 sm:py-2 md:py-3 text-sm sm:text-base md:text-lg border-2 border-gray-300 rounded-lg sm:rounded-xl focus:ring-4 focus:ring-[#0889ff] focus:border-[#0889ff] text-center font-mono bg-gray-50 transition-all duration-300 hover:bg-white"
                                     placeholder="12345678"
                                     autofocus
                                     maxlength="20"
@@ -90,7 +90,7 @@
 
                             <button 
                                 type="submit"
-                                class="w-full bg-gradient-to-r from-[#0889ff] to-[#0677e0] hover:from-[#0677e0] hover:to-[#0565c4] text-white font-bold py-2 sm:py-3 md:py-4 lg:py-5 px-2 sm:px-3 md:px-4 lg:px-6 rounded-lg sm:rounded-xl text-sm sm:text-base md:text-lg lg:text-xl transition-all duration-300 shadow-xl transform hover:scale-105 hover:shadow-2xl focus:outline-none focus:ring-4 focus:ring-[#0889ff] focus:ring-opacity-50"
+                                class="w-full bg-gradient-to-r from-[#0889ff] to-[#0677e0] hover:from-[#0677e0] hover:to-[#0565c4] text-white font-bold py-1 sm:py-2 md:py-3 px-2 sm:px-3 md:px-4 rounded-lg sm:rounded-xl text-sm sm:text-base md:text-lg transition-all duration-300 shadow-lg transform hover:scale-105 hover:shadow-xl focus:outline-none focus:ring-4 focus:ring-[#0889ff] focus:ring-opacity-50"
                                 wire:loading.attr="disabled"
                                 wire:loading.class="opacity-50 cursor-not-allowed transform-none"
                             >
@@ -113,11 +113,11 @@
                         </form>
                         
                         <!-- Botón para ingreso ocasional -->
-                        <div class="mt-2 sm:mt-3 md:mt-4 pt-2 sm:pt-3 md:pt-4 border-t border-gray-200">
+                        <div class="mt-1 sm:mt-2 md:mt-3 pt-1 sm:pt-2 md:pt-3 border-t border-gray-200">
                             <button 
                                 type="button"
                                 wire:click="abrirModalIngresoOcasional"
-                                class="w-full bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-bold py-2 sm:py-3 md:py-4 lg:py-5 px-2 sm:px-3 md:px-4 lg:px-6 rounded-lg sm:rounded-xl transition-all duration-300 text-xs sm:text-sm md:text-base lg:text-lg shadow-lg transform hover:scale-105 hover:shadow-xl focus:outline-none focus:ring-4 focus:ring-orange-500 focus:ring-opacity-50"
+                                class="w-full bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-bold py-1 sm:py-2 md:py-3 px-2 sm:px-3 md:px-4 rounded-lg sm:rounded-xl transition-all duration-300 text-xs sm:text-sm md:text-base shadow-lg transform hover:scale-105 hover:shadow-xl focus:outline-none focus:ring-4 focus:ring-orange-500 focus:ring-opacity-50"
                             >
                                 <span class="flex items-center justify-center">
                                     <svg class="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 lg:w-6 lg:h-6 mr-1 sm:mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -127,7 +127,7 @@
                                     <span class="sm:hidden">Ocasional</span>
                                 </span>
                             </button>
-                            <p class="text-center text-gray-500 text-xs sm:text-sm md:text-base mt-1">
+                            <p class="text-center text-gray-500 text-xs sm:text-xs md:text-sm mt-0 sm:mt-1">
                                 Para usuarios que pagan por día
                             </p>
                         </div>
@@ -135,13 +135,13 @@
                 </div>
             </div>
 
-            <!-- Footer compacto -->
-            <div class="text-center py-2 sm:py-3 md:py-4 lg:py-5 flex-shrink-0 " style="min-height: 80px; position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;">
-                <div class="text-blue-200 text-xs sm:text-sm md:text-base mb-1">
-                    <p>{{ \App\Models\Configuracion::obtener('kiosko_footer_ayuda', '¿Problemas para ingresar? Contacta a recepción') }}</p>
-                </div>
-                <div class="text-blue-300 text-xs opacity-75">
-                    {{ \App\Models\Configuracion::obtener('kiosko_footer_version', 'Sistema de gestión Club Velocce v1.0') }}
+            <!-- Footer kiosko (mini-footer) -->
+            <div class="text-center py-0 sm:py-0 flex-shrink-0 bg-gradient-to-br from-blue-900 via-[#0889ff] to-indigo-900" style="height: 3rem; position: fixed; bottom: 4rem; left: 0; right: 0; z-index: 20; box-shadow: 0 -2px 10px rgba(0,0,0,0.3);">
+                <div class="text-blue-200 text-xs flex flex-col justify-center h-full">
+                    <p class="mb-0">{{ \App\Models\Configuracion::obtener('kiosko_footer_ayuda', '¿Problemas para ingresar? Contacta a recepción') }}</p>
+                    <div class="text-blue-300 text-xs opacity-75">
+                        {{ \App\Models\Configuracion::obtener('kiosko_footer_version', 'Sistema de gestión Club Velocce v1.0') }}
+                    </div>
                 </div>
             </div>
         </div>
@@ -412,6 +412,7 @@
             .w-16 { width: 4rem; }
             .w-20 { width: 5rem; }
             .w-24 { width: 6rem; }
+            .w-28 { width: 7rem; }
             
             .h-6 { height: 1.5rem; }
             .h-8 { height: 2rem; }
@@ -421,6 +422,7 @@
             .h-16 { height: 4rem; }
             .h-20 { height: 5rem; }
             .h-24 { height: 6rem; }
+            .h-28 { height: 7rem; }
             
             .max-w-xs { max-width: 20rem; }
             .max-w-sm { max-width: 24rem; }
@@ -488,38 +490,45 @@
 
         /* Ajustes específicos para diferentes tamaños de pantalla */
         @media (max-height: 600px) {
-            .flex-1[style*="max-height"] {
-                max-height: calc(100vh - 200px) !important;
+            .h-full[style*="height"] {
+                height: calc(100vh - 6rem) !important;
             }
-            .flex-shrink-0[style*="min-height"] {
-                min-height: 60px !important;
+            img[style*="max-height"] {
+                max-height: 10vh !important;
             }
-            .h-full[style*="padding-bottom"] {
-                padding-bottom: 60px !important;
+            .flex-shrink-0[style*="max-height"] {
+                max-height: 25vh !important;
             }
         }
 
         @media (max-height: 500px) {
-            .flex-1[style*="max-height"] {
-                max-height: calc(100vh - 180px) !important;
+            .h-full[style*="height"] {
+                height: calc(100vh - 5rem) !important;
             }
-            .flex-shrink-0[style*="min-height"] {
-                min-height: 50px !important;
+            img[style*="max-height"] {
+                max-height: 8vh !important;
             }
-            .h-full[style*="padding-bottom"] {
-                padding-bottom: 50px !important;
+            .flex-shrink-0[style*="max-height"] {
+                max-height: 20vh !important;
+            }
+            .text-center.mb-1 p, .text-center.mb-1 div {
+                margin-top: 0 !important;
+                margin-bottom: 0 !important;
             }
         }
 
         @media (max-height: 400px) {
-            .flex-1[style*="max-height"] {
-                max-height: calc(100vh - 160px) !important;
+            .h-full[style*="height"] {
+                height: calc(100vh - 4rem) !important;
             }
-            .flex-shrink-0[style*="min-height"] {
-                min-height: 40px !important;
+            img[style*="max-height"] {
+                max-height: 6vh !important;
             }
-            .h-full[style*="padding-bottom"] {
-                padding-bottom: 40px !important;
+            .flex-shrink-0[style*="max-height"] {
+                max-height: 15vh !important;
+            }
+            .text-center.mb-1 p, .text-center.mb-1 div {
+                font-size: 0.7rem !important;
             }
         }
 
@@ -533,17 +542,26 @@
             overflow: hidden;
         }
 
-        /* Asegurar que el contenedor principal use toda la altura */
-        .h-full[style*="height: 100vh"] {
+        /* Asegurar que el contenedor principal use toda la altura disponible */
+        .h-full[style*="height:"] {
             height: 100vh !important;
             height: 100dvh !important;
+        }
+        
+        /* Asegurarse de que no haya scroll */
+        html, body {
+            overflow: hidden;
+            height: 100%;
+            position: fixed;
+            width: 100%;
+            max-width: 100%;
+            max-height: 100%;
         }
 
         /* Asegurar que el footer siempre esté visible */
         .flex-shrink-0[style*="min-height"] {
             flex-shrink: 0 !important;
             position: fixed !important;
-            bottom: 0 !important;
             left: 0 !important;
             right: 0 !important;
             z-index: 20 !important;

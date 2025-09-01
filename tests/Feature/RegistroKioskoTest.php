@@ -533,7 +533,7 @@ class RegistroKioskoTest extends TestCase
 
         // Verificar que el formulario tiene las clases responsive
         $response->assertSee('max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg xl:max-w-xl');
-        $response->assertSee('p-2 sm:p-3 md:p-4 lg:p-6');
+        $response->assertSee('p-2 sm:p-3 md:p-4');
     }
 
     /** @test */
