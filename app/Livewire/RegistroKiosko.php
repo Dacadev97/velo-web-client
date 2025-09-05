@@ -64,11 +64,12 @@ class RegistroKiosko extends Component
     }
 
     /**
-     * Registra información de depuración
+     * Registra información de depuración (desactivado)
      */
     private function logDebug($mensaje, $data = [])
     {
-        \Illuminate\Support\Facades\Log::channel('single')->debug("KIOSKO DEBUG: " . $mensaje, $data);
+        // Depuración desactivada
+        // \Illuminate\Support\Facades\Log::channel('single')->debug("KIOSKO DEBUG: " . $mensaje, $data);
     }
 
     public function registrarIngreso()

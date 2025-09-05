@@ -634,7 +634,7 @@
             lastMessageId: null,
             
             // Variable para debug
-            debugMode: true,
+            debugMode: false,
             
             // Inicializar sistema
             init: function() {
