@@ -149,7 +149,12 @@
         <!-- Popup de mensajes -->
         @if($mensaje)
             <div 
-                x-data="{ show: true }" 
+                x-data="{ 
+                    show: true,
+                    mensaje: @js($mensaje),
+                    tipoMensaje: @js($tipo),
+                    messageId: @js('msg-'.time().'-'.rand(1000,9999)),  // ID único mejorado para evitar colisiones
+                }" 
                 x-show="show" 
                 x-transition:enter="transition ease-out duration-300"
                 x-transition:enter-start="opacity-0 transform scale-90"
@@ -159,6 +164,21 @@
                 x-transition:leave-end="opacity-0 transform scale-90"
                 class="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-3 md:p-4 lg:p-6"
                 style="background-color: rgba(0, 0, 0, 0.5);"
+                x-init="
+                    // Registrar ID en variable global para seguimiento
+                    if (!window._kioskoMessages) window._kioskoMessages = {};
+                    window._kioskoMessages[messageId] = true;
+                    
+                    // Cuando mensaje cambia, actualizar visibilidad
+                    $watch('mensaje', value => { 
+                        if (!value) show = false; 
+                    });
+                    
+                    // Logging para debug
+                    if (window.kioskoSystem && window.kioskoSystem.debugMode) {
+                        console.log('[PopupMensaje] Inicializado con ID:', messageId, 'tipo:', tipoMensaje);
+                    }
+                "
             >
                 <div class="w-full max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg xl:max-w-xl bg-white rounded-lg sm:rounded-xl md:rounded-2xl shadow-2xl p-3 sm:p-4 md:p-6 lg:p-8 border-2 
                     {{ $tipo === 'success' ? 'border-green-300' : '' }}
@@ -207,6 +227,34 @@
                             {{ $tipo === 'error' ? 'text-red-800' : '' }}
                             {{ $tipo === 'warning' ? 'text-yellow-800' : '' }}
                         ">{!! nl2br(e($mensaje)) !!}</div>
+                        
+                        <!-- Botón de confirmación para hacer más evidente la acción -->
+                        <div class="mt-4 sm:mt-6 md:mt-8 lg:mt-10">
+                            <button 
+                                type="button" 
+                                @click="
+                                    show = false; 
+                                    if (window.kioskoSystem) {
+                                        window.kioskoSystem.log('Botón Entendido presionado, ID:', messageId);
+                                        window.kioskoSystem.resetCompleto();
+                                    }
+                                    $wire.limpiarMensaje();
+                                    // Pequeño delay para asegurar que todo se ha limpiado
+                                    setTimeout(() => {
+                                        if (window.kioskoSystem) window.kioskoSystem.resetCompleto();
+                                        document.getElementById('documento').focus();
+                                    }, 50);
+                                "
+                                class="px-4 sm:px-6 md:px-8 py-2 sm:py-3 md:py-4 rounded-lg sm:rounded-xl 
+                                    {{ $tipo === 'success' ? 'bg-green-600 hover:bg-green-700' : '' }}
+                                    {{ $tipo === 'error' ? 'bg-red-600 hover:bg-red-700' : '' }}
+                                    {{ $tipo === 'warning' ? 'bg-yellow-600 hover:bg-yellow-700' : '' }}
+                                    text-white font-bold text-xs sm:text-sm md:text-base lg:text-lg
+                                    shadow-lg transform hover:scale-105 transition duration-300"
+                            >
+                                Entendido
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -574,17 +622,134 @@
     </style>
 
     <script>
+        // Sistema de mensajes del kiosko
+        window.kioskoSystem = {
+            // Mapa de timeouts activos
+            timeouts: {},
+            
+            // Estado de mensajes
+            messageState: null,
+            
+            // Último ID de mensaje
+            lastMessageId: null,
+            
+            // Variable para debug
+            debugMode: true,
+            
+            // Inicializar sistema
+            init: function() {
+                this.log('Inicializando sistema de mensajes del kiosko');
+                
+                // Establecer mensaje en null al inicio
+                this.messageState = null;
+                this.lastMessageId = null;
+                
+                // Limpiar todos los timeouts pendientes
+                Object.keys(this.timeouts).forEach(key => {
+                    clearTimeout(this.timeouts[key]);
+                });
+                this.timeouts = {};
+            },
+            
+            // Función de log
+            log: function(...args) {
+                if (this.debugMode) {
+                    console.log('[KioskoSystem]', ...args);
+                }
+            },
+            
+            // Reset completo del sistema
+            resetCompleto: function() {
+                this.log('Reset completo del sistema');
+                this.cancelCleanup();
+                this.messageState = null;
+                this.lastMessageId = null;
+                
+                // Limpiar todos los timeouts
+                Object.keys(this.timeouts).forEach(key => {
+                    clearTimeout(this.timeouts[key]);
+                });
+                this.timeouts = {};
+                
+                // Notificar al componente Livewire
+                if (window.Livewire) {
+                    window.Livewire.dispatch('kiosko:mensaje-limpiado');
+                }
+            },
+            
+            // Registrar un mensaje nuevo
+            setMessage: function(type, text, messageId = null, delay = 8000) {
+                this.log(`Estableciendo mensaje tipo: ${type}, id: ${messageId || 'no-id'}`);
+                this.log(`Contenido: ${text ? text.substring(0, 30) + '...' : 'vacío'}`);
+                
+                // Guardar ID de mensaje para evitar duplicados
+                if (messageId && messageId === this.lastMessageId) {
+                    this.log('Mensaje duplicado detectado, ignorando');
+                    return;
+                }
+                
+                // Cancelar cualquier limpieza pendiente
+                this.cancelCleanup();
+                
+                // Guardar el nuevo estado y ID
+                this.messageState = { type, text };
+                this.lastMessageId = messageId;
+                
+                // Programar limpieza automática si se especifica delay
+                if (delay > 0) {
+                    this.log(`Programando limpieza automática en ${delay}ms`);
+                    this.timeouts.cleanup = setTimeout(() => {
+                        this.cleanup();
+                    }, delay);
+                }
+            },
+            
+            // Cancelar limpieza programada
+            cancelCleanup: function() {
+                if (this.timeouts.cleanup) {
+                    this.log('Cancelando limpieza programada');
+                    clearTimeout(this.timeouts.cleanup);
+                    delete this.timeouts.cleanup;
+                }
+            },
+            
+            // Limpiar estado de mensajes
+            cleanup: function() {
+                this.log('Ejecutando limpieza de mensaje');
+                this.cancelCleanup();
+                this.messageState = null;
+                
+                // Notificar al componente Livewire
+                if (window.Livewire) {
+                    window.Livewire.dispatch('kiosko:mensaje-limpiado');
+                }
+            }
+        };
+        
+        // Inicializar al cargar la página
+        document.addEventListener('DOMContentLoaded', () => {
+            window.kioskoSystem.init();
+            
+            // Focus inicial
+            setTimeout(() => {
+                const documentoInput = document.getElementById('documento');
+                if (documentoInput) {
+                    documentoInput.focus();
+                }
+            }, 100);
+        });
+        
         document.addEventListener('livewire:init', () => {
-            // Escuchar evento de auto-limpiar
+            // Evento de auto-limpiar
             Livewire.on('auto-limpiar', () => {
-                setTimeout(() => {
-                    // Llamar al método de limpieza
-                    @this.call('limpiarMensaje');
-                }, 5000); // 5 segundos
+                window.kioskoSystem.log('Recibido evento auto-limpiar');
+                // Programar limpieza automática
+                window.kioskoSystem.setMessage('', '', 'auto-' + Date.now(), 8000);
             });
             
-            // Escuchar cuando el documento se limpia
+            // Evento de documento limpiado
             Livewire.on('documento-limpiado', () => {
+                window.kioskoSystem.log('Recibido evento documento-limpiado');
                 setTimeout(() => {
                     const documentoInput = document.getElementById('documento');
                     if (documentoInput) {
@@ -593,9 +758,28 @@
                     }
                 }, 100);
             });
+            
+            // Evento de estado limpiado
+            Livewire.on('estado-limpiado', () => {
+                window.kioskoSystem.log('Recibido evento estado-limpiado');
+                window.kioskoSystem.cleanup();
+            });
+            
+            // Evento de reset completo UI
+            Livewire.on('reset-completo-ui', () => {
+                window.kioskoSystem.log('Recibido evento reset-completo-ui');
+                window.kioskoSystem.resetCompleto();
+            });
+            
+            // Evento de mensaje mostrado
+            Livewire.on('mensaje-mostrado', (data) => {
+                const { tipo, mensaje, id = null } = data;
+                window.kioskoSystem.log('Mensaje mostrado:', tipo, id, mensaje.substring(0, 20) + '...');
+                window.kioskoSystem.setMessage(tipo, mensaje, id);
+            });
         });
         
-        // Auto-focus después de cada actualización de Livewire
+        // Mantener el foco en el campo de documento después de actualizaciones
         document.addEventListener('livewire:updated', () => {
             setTimeout(() => {
                 const documentoInput = document.getElementById('documento');
@@ -603,16 +787,6 @@
                     documentoInput.focus();
                 }
             }, 150);
-        });
-        
-        // Focus inicial al cargar la página
-        document.addEventListener('DOMContentLoaded', () => {
-            setTimeout(() => {
-                const documentoInput = document.getElementById('documento');
-                if (documentoInput) {
-                    documentoInput.focus();
-                }
-            }, 100);
         });
     </script>
 </div>

@@ -35,28 +35,68 @@ class IngresoResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('usuario.nombre')
                     ->label('Usuario')
-                    ->searchable(query: function (Builder $query, string $search): Builder {
-                        return $query->whereHas('usuario', function (Builder $query) use ($search) {
-                            $query->where(function (Builder $query) use ($search) {
-                                // Búsqueda exacta
-                                $query->whereRaw('LOWER(nombre) LIKE ?', ['%' . strtolower($search) . '%'])
-                                    ->orWhereRaw('LOWER(documento) LIKE ?', ['%' . strtolower($search) . '%'])
-                                    ->orWhereRaw('LOWER(telefono) LIKE ?', ['%' . strtolower($search) . '%']);
+                    ->state(function ($record): string {
+                        if (!$record instanceof Ingreso) {
+                            return 'N/A';
+                        }
 
-                                // Búsqueda por palabras individuales del nombre
-                                $palabras = explode(' ', strtolower($search));
-                                foreach ($palabras as $palabra) {
-                                    if (strlen(trim($palabra)) > 0) {
-                                        $query->orWhereRaw('LOWER(nombre) LIKE ?', ['%' . trim($palabra) . '%']);
-                                    }
-                                }
+                        if ($record->es_ocasional && $record->nombre_ocasional) {
+                            return $record->nombre_ocasional . ' (Ingreso ocasional)';
+                        }
+
+                        return $record->usuario?->nombre ?? 'N/A';
+                    })
+                    ->searchable(query: function (Builder $query, string $search): Builder {
+                        return $query->where(function ($subQuery) use ($search) {
+                            // Buscar en nombres de usuarios registrados
+                            $subQuery->whereHas('usuario', function (Builder $q) use ($search) {
+                                $q->where(function (Builder $q) use ($search) {
+                                    // Búsqueda exacta
+                                    $q->whereRaw('LOWER(nombre) LIKE ?', ['%' . strtolower($search) . '%'])
+                                        ->orWhereRaw('LOWER(documento) LIKE ?', ['%' . strtolower($search) . '%'])
+                                        ->orWhereRaw('LOWER(telefono) LIKE ?', ['%' . strtolower($search) . '%']);
+                                });
                             });
-                        });
+                        })
+                            // También buscar en los nombres de visitantes ocasionales (consulta separada para mayor claridad)
+                            ->orWhere(function ($subQuery) use ($search) {
+                                $subQuery->whereNotNull('nombre_ocasional')
+                                    ->whereRaw('LOWER(nombre_ocasional) LIKE ?', ['%' . strtolower($search) . '%']);
+                            });
                     })
                     ->sortable(),
                 Tables\Columns\TextColumn::make('usuario.documento')
                     ->label('Documento')
-                    ->searchable(),
+                    ->state(function ($record): string {
+                        if (!$record instanceof Ingreso) {
+                            return 'N/A';
+                        }
+
+                        if ($record->es_ocasional) {
+                            return $record->documento_ocasional ?? 'Sin documento';
+                        }
+
+                        return $record->usuario?->documento ?? 'N/A';
+                    })
+                    ->searchable(query: function (Builder $query, string $search): Builder {
+                        return $query->where(function ($subQuery) use ($search) {
+                            // Buscar en documentos de usuarios registrados
+                            $subQuery->whereHas('usuario', function ($q) use ($search) {
+                                $q->whereRaw('LOWER(documento) LIKE ?', ['%' . strtolower($search) . '%']);
+                            });
+                        })
+                            // Buscar en documentos de visitantes ocasionales
+                            ->orWhere(function ($subQuery) use ($search) {
+                                $subQuery->whereNotNull('documento_ocasional')
+                                    ->whereRaw('LOWER(documento_ocasional) LIKE ?', ['%' . strtolower($search) . '%']);
+                            });
+                    }),
+                Tables\Columns\TextColumn::make('es_ocasional')
+                    ->label('Tipo')
+                    ->badge()
+                    ->formatStateUsing(fn($state): string => $state ? 'Ocasional' : 'Regular')
+                    ->color(fn($state): string => $state ? 'warning' : 'success')
+                    ->sortable(),
                 Tables\Columns\TextColumn::make('fecha')
                     ->label('Fecha')
                     ->date('d/m/Y')
@@ -64,6 +104,11 @@ class IngresoResource extends Resource
                 Tables\Columns\TextColumn::make('hora')
                     ->label('Hora')
                     ->time('H:i')
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('valor_pagado')
+                    ->label('Valor Pagado')
+                    ->money('COP')
+                    ->visible(fn($record): bool => $record instanceof Ingreso && $record->es_ocasional)
                     ->sortable(),
                 Tables\Columns\TextColumn::make('created_at')
                     ->label('Registrado')
@@ -94,6 +139,22 @@ class IngresoResource extends Resource
                     ->label('Solo hoy')
                     ->query(fn(Builder $query): Builder => $query->whereDate('fecha', today()))
                     ->default(true),
+                Tables\Filters\SelectFilter::make('tipo_ingreso')
+                    ->label('Tipo de Ingreso')
+                    ->options([
+                        'regular' => 'Membresía Regular',
+                        'ocasional' => 'Ingreso Ocasional',
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        return $query->when(
+                            $data['value'] === 'regular',
+                            fn(Builder $query): Builder => $query->where('es_ocasional', false),
+                            fn(Builder $query): Builder => $query->when(
+                                $data['value'] === 'ocasional',
+                                fn(Builder $query): Builder => $query->where('es_ocasional', true),
+                            )
+                        );
+                    }),
             ])
             ->actions([])
             ->bulkActions([])
@@ -140,12 +201,12 @@ class IngresoResource extends Resource
         return false;
     }
 
-    public static function canEdit($record): bool
+    public static function canEdit(\Illuminate\Database\Eloquent\Model $record): bool
     {
         return false;
     }
 
-    public static function canDelete($record): bool
+    public static function canDelete(\Illuminate\Database\Eloquent\Model $record): bool
     {
         return false;
     }

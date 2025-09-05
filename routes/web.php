@@ -28,6 +28,7 @@ Route::get('/admin/users/{user}/reporte-valoraciones-pdf', [\App\Http\Controller
     ->middleware(['auth']);
 
 // Política de Privacidad para WhatsApp Business
+
 Route::get('/politica-privacidad', function () {
     return view('politica-privacidad');
 })->name('politica.privacidad');

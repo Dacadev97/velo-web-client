@@ -15,6 +15,8 @@ class Ingreso extends Model
         'hora',
         'valor_pagado',
         'es_ocasional',
+        'nombre_ocasional',
+        'documento_ocasional',
     ];
 
     protected $casts = [
@@ -45,5 +47,29 @@ class Ingreso extends Model
     public static function aforoActual()
     {
         return static::hoy()->count();
+    }
+
+    // Atributos virtuales para mostrar en la tabla
+    public function getNombreMostrarAttribute()
+    {
+        if ($this->es_ocasional && $this->nombre_ocasional) {
+            return $this->nombre_ocasional . ' (Ingreso ocasional)';
+        }
+
+        return $this->usuario ? $this->usuario->nombre : 'N/A';
+    }
+
+    public function getDocumentoMostrarAttribute()
+    {
+        if ($this->es_ocasional) {
+            return $this->documento_ocasional ?? 'Sin documento';
+        }
+
+        return $this->usuario ? $this->usuario->documento : 'N/A';
+    }
+
+    public function getTipoMostrarAttribute()
+    {
+        return $this->es_ocasional ? 'Ocasional' : 'Regular';
     }
 }
