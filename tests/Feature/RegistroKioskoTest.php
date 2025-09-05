@@ -213,7 +213,7 @@ class RegistroKioskoTest extends TestCase
             ->set('documento', $this->userConMembresiaActiva->documento)
             ->call('registrarIngreso')
             ->assertSet('tipo', 'warning')
-            ->assertSee('Ya registraste tu ingreso hoy');
+            ->assertSee('Ya has registrado tu ingreso');
 
         // Verificar que solo hay un ingreso para hoy
         $this->assertEquals(1, Ingreso::where('user_id', $this->userConMembresiaActiva->id)
@@ -462,15 +462,12 @@ class RegistroKioskoTest extends TestCase
 
         $component->call('registrarIngresoOcasional');
 
-        // Verificar que se creó el usuario y el ingreso
-        $this->assertDatabaseHas('users', [
-            'nombre' => 'Juan Pérez',
-            'tipo_usuario' => 'cliente',
-        ]);
-
+        // Verificar que se creó el ingreso ocasional
         $this->assertDatabaseHas('ingresos', [
             'valor_pagado' => 15000,
             'es_ocasional' => true,
+            'nombre_ocasional' => 'Juan Pérez',
+            'documento_ocasional' => '',
         ]);
 
         // Verificar que se cerró el modal
@@ -495,16 +492,12 @@ class RegistroKioskoTest extends TestCase
 
         $component->call('registrarIngresoOcasional');
 
-        // Verificar que se creó el usuario y el ingreso
-        $this->assertDatabaseHas('users', [
-            'nombre' => 'María García',
-            'documento' => '99999999',
-            'tipo_usuario' => 'cliente',
-        ]);
-
+        // Verificar que se creó el ingreso ocasional
         $this->assertDatabaseHas('ingresos', [
             'valor_pagado' => 20000,
             'es_ocasional' => true,
+            'nombre_ocasional' => 'María García',
+            'documento_ocasional' => '99999999',
         ]);
 
         // Verificar que se cerró el modal
