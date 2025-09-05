@@ -63,8 +63,27 @@ class RegistroKiosko extends Component
         return str_replace('\\n', "\n", $mensaje);
     }
 
+    /**
+     * Registra información de depuración
+     */
+    private function logDebug($mensaje, $data = [])
+    {
+        \Illuminate\Support\Facades\Log::channel('single')->debug("KIOSKO DEBUG: " . $mensaje, $data);
+    }
+
     public function registrarIngreso()
     {
+        $this->logDebug("Iniciando registrarIngreso con documento: " . substr($this->documento, 0, 3) . "***");
+
+        // Limpiar completamente el estado antes de comenzar
+        $this->reset(['mensaje', 'tipo']);
+        $this->usuario = null;
+        $this->membresia = null;
+
+        // Indicar al frontend que debe hacer un reset completo del estado y UI
+        $this->dispatch('estado-limpiado');
+        $this->dispatch('reset-completo-ui');
+
         $this->validate();
 
         // Buscar usuario por documento
@@ -79,19 +98,6 @@ class RegistroKiosko extends Component
             );
             $this->mensaje = $this->procesarMensaje($mensaje);
             $this->tipo = 'error';
-            // Programar limpieza automática después de 5 segundos
-            $this->dispatch('auto-limpiar');
-            return;
-        }
-
-        // Verificar si ya registró ingreso hoy
-        $ingresoHoy = Ingreso::where('user_id', $this->usuario->id)
-            ->whereDate('fecha', today())
-            ->first();
-
-        if ($ingresoHoy) {
-            $this->mensaje = 'Ya registraste tu ingreso hoy a las ' . $ingresoHoy->hora->format('H:i') . '. ¡Buen entrenamiento!';
-            $this->tipo = 'warning';
             // Programar limpieza automática después de 5 segundos
             $this->dispatch('auto-limpiar');
             return;
@@ -172,76 +178,215 @@ class RegistroKiosko extends Component
      */
     private function procesarIngresoNormal()
     {
+        $usuarioId = $this->usuario->id;
+        $fechaHoy = today();
+        $fechaHoyStr = $fechaHoy->format('Y-m-d');
 
-        // Verificar aforo máximo
-        $aforoActual = Ingreso::aforoActual();
-        $aforoMaximo = Configuracion::obtener('aforo_maximo', 50);
-
-        if ($aforoActual >= $aforoMaximo) {
-            $this->mensaje = "Aforo completo ({$aforoActual}/{$aforoMaximo}). Intenta más tarde.";
-            $this->tipo = 'error';
-            // Programar limpieza automática después de 5 segundos
-            $this->dispatch('auto-limpiar');
-            return;
-        }
-
-        // Procesar según tipo de membresía
-        try {
-            DB::transaction(function () {
-                // Si es tiquetera, verificar usos restantes antes de registrar
-                if ($this->membresia->esTiquetera()) {
-                    $usosRestantes = $this->membresia->usos_restantes ?? 0;
-                    if ($usosRestantes <= 0) {
-                        throw new \Exception('No hay usos restantes en la tiquetera');
-                    }
-                }
-
-                // Registrar ingreso
-                Ingreso::create([
-                    'user_id' => $this->usuario->id,
-                    'fecha' => today(),
-                    'hora' => now(),
-                ]);
-
-                // Si es tiquetera, descontar un uso
-                if ($this->membresia->esTiquetera()) {
-                    $this->procesarTiquetera();
-                }
-            });
-        } catch (\Exception $e) {
-            $this->mensaje = $e->getMessage();
-            $this->tipo = 'error';
-            $this->dispatch('auto-limpiar');
-            return;
-        }
-
-        // Mostrar mensaje de bienvenida solo si no hay mensaje previo
-        if (empty($this->mensaje)) {
-            $this->mostrarMensajeBienvenida();
-        }
-
-        // Programar limpieza automática después de 5 segundos
-        $this->dispatch('auto-limpiar');
-    }
-
-    private function procesarTiquetera()
-    {
-        // Para tiqueteras, descontar un uso restante
-        $usosRestantes = $this->membresia->usos_restantes ?? 0;
-
-        $this->membresia->update([
-            'usos_restantes' => $usosRestantes - 1
+        $this->logDebug("=== INICIANDO PROCESO DE INGRESO ===", [
+            'usuario_id' => $usuarioId,
+            'nombre' => $this->usuario->nombre,
+            'documento' => $this->usuario->documento,
+            'fecha' => $fechaHoyStr,
+            'timestamp' => now()->format('Y-m-d H:i:s.u'),
+            'session_id' => session()->getId()
         ]);
 
-        // Si se agotaron los usos, marcar como vencida
-        if ($usosRestantes - 1 <= 0) {
-            $this->membresia->update(['estado' => 'vencida']);
+        // ------------- PASO 1: VERIFICACIÓN INICIAL (FUERA DE TRANSACCIÓN) -------------
+        // Primero verificamos sin transacción para tener un log claro
+        $verificacionPrevia = Ingreso::where('user_id', $usuarioId)
+            ->whereDate('fecha', $fechaHoy)
+            ->exists();
+
+        $this->logDebug("VERIFICACIÓN PREVIA (FUERA DE TRANSACCIÓN)", [
+            'existe_ingreso_previo' => $verificacionPrevia ? 'SI' : 'NO',
+            'usuario_id' => $usuarioId,
+            'fecha_consulta' => $fechaHoy->format('Y-m-d'),
+        ]);
+
+        // ------------- PASO 2: VERIFICACIÓN CON TRANSACCIÓN -------------
+        // Ahora verificamos dentro de una transacción para garantizar la integridad
+        $ingresoExistente = null;
+
+        try {
+            // Iniciar transacción
+            DB::beginTransaction();
+
+            $this->logDebug("TRANSACCIÓN INICIADA");
+
+            // Bloquear fila del usuario para evitar condiciones de carrera
+            $usuario = User::where('id', $usuarioId)->lockForUpdate()->first();
+
+            // Verificar si ya existe un ingreso hoy con lock
+            $ingresoExistente = Ingreso::where('user_id', $usuarioId)
+                ->whereDate('fecha', $fechaHoy)
+                ->first();
+
+            $this->logDebug("VERIFICACIÓN CON TRANSACCIÓN Y LOCK", [
+                'existe_ingreso' => $ingresoExistente ? 'SI' : 'NO',
+                'ingreso_id' => $ingresoExistente ? $ingresoExistente->id : null,
+                'usuario_id' => $usuarioId,
+                'fecha_consulta' => $fechaHoy->format('Y-m-d'),
+            ]);
+
+            // Si ya existe un ingreso, mostramos mensaje y salimos
+            if ($ingresoExistente) {
+                // Confirmar la transacción y salir
+                DB::commit();
+                $this->logDebug("TRANSACCIÓN CONFIRMADA - INGRESO DUPLICADO DETECTADO");
+
+                $horaFormateada = Carbon::parse($ingresoExistente->hora)->format('H:i');
+                $mensaje = Configuracion::obtener(
+                    'kiosko_mensaje_ingreso_duplicado',
+                    '¡ATENCIÓN! Ya has registrado tu ingreso anteriormente hoy a las {hora}.\n\nNo es necesario que vuelvas a registrarte.\n\n¡Buen entrenamiento!'
+                );
+                $mensaje = str_replace('{hora}', $horaFormateada, $mensaje);
+                $this->mensaje = $this->procesarMensaje($mensaje);
+                $this->tipo = 'warning';
+
+                // IMPORTANTE: Forzar un reset completo del estado de la UI antes de mostrar este mensaje
+                $this->dispatch('reset-completo-ui');
+
+                // Generar un ID único para este mensaje
+                $mensajeId = 'duplicado-' . $usuarioId . '-' . time();
+                $this->logDebug("Generando mensaje de duplicado con ID único", [
+                    'mensaje_id' => $mensajeId
+                ]);
+
+                // Notificar al frontend sobre el mensaje de duplicado
+                $this->dispatch('mensaje-mostrado', [
+                    'tipo' => 'warning',
+                    'mensaje' => $this->mensaje,
+                    'id' => $mensajeId
+                ]);
+
+                // Programar limpieza automática
+                $this->dispatch('auto-limpiar');
+
+                $this->logDebug("Ingreso duplicado detectado, terminando", [
+                    'ingreso_id' => $ingresoExistente->id,
+                    'hora' => $horaFormateada,
+                    'mensaje_id' => $mensajeId
+                ]);
+
+                return; // TERMINAMOS AQUÍ SI YA EXISTE INGRESO
+            }
+
+            // ------------- PASO 2: VERIFICACIONES ADICIONALES -------------
+            // Verificar aforo máximo (dentro de la transacción)
+            $aforoActual = Ingreso::whereDate('fecha', $fechaHoy)->count();
+            $aforoMaximo = Configuracion::obtener('aforo_maximo', 50);
+
+            $this->logDebug("Verificación de aforo", [
+                'aforo_actual' => $aforoActual,
+                'aforo_maximo' => $aforoMaximo
+            ]);
+
+            if ($aforoActual >= $aforoMaximo) {
+                // Confirmar transacción antes de salir
+                DB::commit();
+
+                $mensaje = Configuracion::obtener(
+                    'kiosko_mensaje_aforo_completo',
+                    'Aforo completo ({actual}/{maximo}). Intenta más tarde.'
+                );
+                $mensaje = str_replace(['{actual}', '{maximo}'], [$aforoActual, $aforoMaximo], $mensaje);
+                $this->mensaje = $this->procesarMensaje($mensaje);
+                $this->tipo = 'error';
+                $this->dispatch('auto-limpiar');
+                return;
+            }
+
+            // Verificar tiquetera si aplica
+            if ($this->membresia->esTiquetera()) {
+                $usosRestantes = $this->membresia->usos_restantes ?? 0;
+
+                $this->logDebug("Verificación de tiquetera", [
+                    'membresia_id' => $this->membresia->id,
+                    'usos_restantes' => $usosRestantes
+                ]);
+
+                if ($usosRestantes <= 0) {
+                    // Confirmar transacción antes de salir
+                    DB::commit();
+
+                    $mensaje = Configuracion::obtener(
+                        'kiosko_mensaje_tiquetera_agotada',
+                        'No hay usos restantes en la tiquetera. Por favor renueva tu membresía.'
+                    );
+                    $this->mensaje = $this->procesarMensaje($mensaje);
+                    $this->tipo = 'error';
+                    $this->dispatch('auto-limpiar');
+                    return;
+                }
+            }
+
+            // ------------- PASO 3: REGISTRO DE INGRESO -------------
+            $this->logDebug("Iniciando registro de ingreso");
+
+            // Si tiene tiquetera, actualizar usos restantes
+            if ($this->membresia->esTiquetera()) {
+                // Para tiqueteras, descontar un uso restante
+                $usosRestantes = $this->membresia->usos_restantes ?? 0;
+
+                $this->membresia->update([
+                    'usos_restantes' => $usosRestantes - 1
+                ]);
+
+                // Si se agotaron los usos, marcar como vencida
+                if ($usosRestantes - 1 <= 0) {
+                    $this->membresia->update(['estado' => 'vencida']);
+                }
+            }
+
+            // Crear el ingreso (dentro de la transacción)
+            $this->logDebug("CREANDO NUEVO INGRESO dentro de la transacción");
+
+            $nuevoIngreso = Ingreso::create([
+                'user_id' => $usuarioId,
+                'fecha' => $fechaHoyStr,
+                'hora' => now()
+            ]);
+
+            // Confirmar la transacción
+            DB::commit();
+            $this->logDebug("TRANSACCIÓN CONFIRMADA - NUEVO INGRESO CREADO");
+
+            $this->logDebug("Ingreso registrado exitosamente", [
+                'id' => $nuevoIngreso->id,
+                'fecha' => $nuevoIngreso->fecha->format('Y-m-d'),
+                'hora' => $nuevoIngreso->hora->format('H:i:s')
+            ]);
+
+            // Forzar un reset completo del estado de la UI antes de mostrar el mensaje
+            $this->dispatch('reset-completo-ui');
+
+            // Mostrar mensaje de bienvenida
+            $this->mostrarMensajeBienvenida();
+            $this->dispatch('auto-limpiar');
+        } catch (\Exception $e) {
+            // Revertir la transacción en caso de error
+            DB::rollBack();
+
+            $this->logDebug("ERROR AL REGISTRAR INGRESO: " . $e->getMessage(), [
+                'excepcion' => get_class($e),
+                'trace' => $e->getTraceAsString()
+            ]);
+
+            $this->mensaje = Configuracion::obtener(
+                'kiosko_mensaje_error_sistema',
+                'Error en el sistema. Por favor intenta nuevamente o contacta a recepción.'
+            );
+            $this->tipo = 'error';
+            $this->dispatch('auto-limpiar');
         }
     }
+
+    // El método procesarTiquetera ha sido integrado directamente en procesarIngresoNormal
 
     private function mostrarMensajeBienvenida()
     {
         $tipoMembresia = $this->membresia->tipoMembresia;
+        $usuarioId = $this->usuario->id;
 
         // Obtener plantilla de mensaje de bienvenida
         $plantillaBienvenida = Configuracion::obtener(
@@ -269,8 +414,32 @@ class RegistroKiosko extends Component
         $mensaje = str_replace('{nombre}', $this->usuario->nombre, $plantillaBienvenida);
         $mensaje .= $infoMembresia;
 
+        // Procesar y guardar mensaje
         $this->mensaje = $this->procesarMensaje($mensaje);
         $this->tipo = 'success';
+
+        // Generar un ID único para este mensaje de bienvenida
+        $mensajeId = 'bienvenida-' . $usuarioId . '-' . time();
+
+        $this->logDebug("MOSTRADO MENSAJE DE BIENVENIDA", [
+            'usuario_id' => $usuarioId,
+            'tipo' => 'success',
+            'mensaje_id' => $mensajeId
+        ]);
+
+        // Notificar al frontend sobre el nuevo mensaje con un ID único para evitar confusiones
+        $this->dispatch('mensaje-mostrado', [
+            'tipo' => 'success',
+            'mensaje' => $this->mensaje,
+            'id' => $mensajeId
+        ]);
+
+        $this->logDebug("Mensaje de bienvenida enviado al frontend", [
+            'tipo' => 'success',
+            'mensaje_id' => $mensajeId,
+            'mensaje' => substr($this->mensaje, 0, 50) . '...',
+            'timestamp' => now()->format('H:i:s.u')
+        ]);
     }
 
     private function mostrarMensajeReactivacion()
@@ -309,7 +478,9 @@ class RegistroKiosko extends Component
 
     public function limpiarMensaje()
     {
-        // Limpiar todo
+        $this->logDebug("Ejecutando limpiarMensaje - Reset completo del estado");
+
+        // Limpiar todo el estado en el backend
         $this->reset(['mensaje', 'tipo', 'documento']);
 
         // También limpiar variables internas
@@ -318,6 +489,17 @@ class RegistroKiosko extends Component
 
         // Disparar evento para limpiar la vista
         $this->dispatch('documento-limpiado');
+
+        // Forzar una actualización de la UI
+        $this->dispatch('estado-limpiado');
+    }
+
+    // Método para recibir notificaciones del frontend
+    public function notificarMensajeLimpiado()
+    {
+        $this->logDebug("Notificación recibida: El frontend limpió el mensaje");
+        // Asegurarse de que el estado en el backend esté sincronizado
+        $this->reset(['mensaje', 'tipo']);
     }
 
     // Métodos para ingreso ocasional
@@ -338,44 +520,75 @@ class RegistroKiosko extends Component
 
     public function registrarIngresoOcasional()
     {
+        $this->logDebug("Iniciando registrarIngresoOcasional", [
+            'nombre' => $this->nombreOcasional,
+            'documento' => $this->documentoOcasional ? substr($this->documentoOcasional, 0, 3) . '***' : null,
+            'valor' => $this->valorIngresoOcasional
+        ]);
+
         $this->validate($this->rulesIngresoOcasional, $this->messagesIngresoOcasional);
 
+        $fechaHoy = today();
+        $fechaHoyStr = $fechaHoy->format('Y-m-d');
+
+        // ------------- PASO 1: VERIFICACIONES INICIALES -------------
+
+        // Verificar aforo máximo (sin transacción)
+        $aforoActual = Ingreso::whereDate('fecha', $fechaHoy)->count();
+        $aforoMaximo = Configuracion::obtener('aforo_maximo', 50);
+
+        $this->logDebug("Verificación de aforo (ingreso ocasional)", [
+            'aforo_actual' => $aforoActual,
+            'aforo_maximo' => $aforoMaximo
+        ]);
+
+        if ($aforoActual >= $aforoMaximo) {
+            $this->logDebug("Aforo completo para ingreso ocasional");
+
+            $mensaje = Configuracion::obtener(
+                'kiosko_mensaje_aforo_completo',
+                'Aforo completo ({actual}/{maximo}). Intenta más tarde.'
+            );
+            $mensaje = str_replace(['{actual}', '{maximo}'], [$aforoActual, $aforoMaximo], $mensaje);
+            $this->mensaje = $this->procesarMensaje($mensaje);
+            $this->tipo = 'error';
+            $this->dispatch('auto-limpiar');
+            return;
+        }
+
+        // ------------- PASO 2: REGISTRO DE INGRESO -------------
         try {
-            DB::transaction(function () {
-                // Verificar aforo máximo
-                $aforoActual = Ingreso::aforoActual();
-                $aforoMaximo = Configuracion::obtener('aforo_maximo', 50);
+            $this->logDebug("Iniciando registro de ingreso ocasional");
 
-                if ($aforoActual >= $aforoMaximo) {
-                    throw new \Exception("Aforo completo ({$aforoActual}/{$aforoMaximo}). Intenta más tarde.");
-                }
+            // Crear el ingreso ocasional
+            $nuevoIngreso = Ingreso::create([
+                'user_id' => null, // No asociamos a ningún usuario
+                'fecha' => $fechaHoyStr, // Usar el string de fecha
+                'hora' => now(),
+                'valor_pagado' => $this->valorIngresoOcasional,
+                'es_ocasional' => true,
+                'nombre_ocasional' => $this->nombreOcasional,
+                'documento_ocasional' => $this->documentoOcasional,
+            ]);
 
-                // Crear usuario temporal para el ingreso ocasional
-                $usuarioOcasional = User::create([
-                    'nombre' => $this->nombreOcasional,
-                    'documento' => $this->documentoOcasional ?: 'SIN_DOCUMENTO_' . time(),
-                    'email' => 'ocasional_' . time() . '@temporal.com',
-                    'telefono' => '0000000000',
-                    'fecha_nacimiento' => '1990-01-01',
-                    'direccion' => 'Ingreso ocasional',
-                    'password' => bcrypt('temporal_' . time()),
-                    'is_admin' => false,
-                    'tipo_usuario' => 'cliente',
-                ]);
+            $this->logDebug("Ingreso ocasional registrado exitosamente", [
+                'id' => $nuevoIngreso->id,
+                'fecha' => $nuevoIngreso->fecha->format('Y-m-d'),
+                'hora' => $nuevoIngreso->hora->format('H:i:s')
+            ]);
 
-                // Registrar el ingreso
-                Ingreso::create([
-                    'user_id' => $usuarioOcasional->id,
-                    'fecha' => today(),
-                    'hora' => now(),
-                    'valor_pagado' => $this->valorIngresoOcasional,
-                    'es_ocasional' => true,
-                ]);
-
-                // Mostrar mensaje de éxito
-                $this->mensaje = "¡Bienvenido {$this->nombreOcasional}!\n\nIngreso ocasional registrado exitosamente.\nValor pagado: $" . number_format($this->valorIngresoOcasional, 0, ',', '.') . "\n\n¡Disfruta tu entrenamiento!";
-                $this->tipo = 'success';
-            });
+            // Mostrar mensaje de éxito
+            $mensaje = Configuracion::obtener(
+                'kiosko_mensaje_ingreso_ocasional',
+                '¡Bienvenido {nombre}!\n\nIngreso ocasional registrado exitosamente.\nValor pagado: ${valor}\n\n¡Disfruta tu entrenamiento!'
+            );
+            $mensaje = str_replace(
+                ['{nombre}', '{valor}'],
+                [$this->nombreOcasional, number_format($this->valorIngresoOcasional, 0, ',', '.')],
+                $mensaje
+            );
+            $this->mensaje = $this->procesarMensaje($mensaje);
+            $this->tipo = 'success';
 
             // Cerrar modal y limpiar
             $this->cerrarModalIngresoOcasional();
@@ -383,7 +596,15 @@ class RegistroKiosko extends Component
             // Programar limpieza automática después de 5 segundos
             $this->dispatch('auto-limpiar');
         } catch (\Exception $e) {
-            $this->mensaje = $e->getMessage();
+            $this->logDebug("ERROR AL REGISTRAR INGRESO OCASIONAL: " . $e->getMessage(), [
+                'excepcion' => get_class($e),
+                'trace' => $e->getTraceAsString()
+            ]);
+
+            $this->mensaje = Configuracion::obtener(
+                'kiosko_mensaje_error_sistema',
+                'Error en el sistema. Por favor intenta nuevamente o contacta a recepción.'
+            );
             $this->tipo = 'error';
             $this->dispatch('auto-limpiar');
         }

@@ -116,6 +116,31 @@ class Configuracion extends Model
                 'descripcion' => 'Mensaje cuando el usuario no tiene membresía activa',
                 'tipo' => 'textarea'
             ],
+            'kiosko_mensaje_ingreso_duplicado' => [
+                'valor' => 'Ya registraste tu ingreso hoy a las {hora}. ¡Buen entrenamiento!',
+                'descripcion' => 'Mensaje cuando el usuario ya registró ingreso hoy. Usa {hora} para mostrar la hora del ingreso',
+                'tipo' => 'textarea'
+            ],
+            'kiosko_mensaje_aforo_completo' => [
+                'valor' => 'Aforo completo ({actual}/{maximo}). Intenta más tarde.',
+                'descripcion' => 'Mensaje cuando se alcanza el aforo máximo. Usa {actual} y {maximo} para mostrar valores',
+                'tipo' => 'textarea'
+            ],
+            'kiosko_mensaje_tiquetera_agotada' => [
+                'valor' => 'No hay usos restantes en la tiquetera. Por favor renueva tu membresía.',
+                'descripcion' => 'Mensaje cuando se agotaron los usos de una tiquetera',
+                'tipo' => 'textarea'
+            ],
+            'kiosko_mensaje_ingreso_ocasional' => [
+                'valor' => '¡Bienvenido {nombre}!\n\nIngreso ocasional registrado exitosamente.\nValor pagado: ${valor}\n\n¡Disfruta tu entrenamiento!',
+                'descripcion' => 'Mensaje de bienvenida para ingresos ocasionales. Usa {nombre} y {valor} como variables',
+                'tipo' => 'textarea'
+            ],
+            'kiosko_mensaje_error_sistema' => [
+                'valor' => 'Error en el sistema. Por favor intenta nuevamente o contacta a recepción.',
+                'descripcion' => 'Mensaje cuando ocurre un error técnico inesperado',
+                'tipo' => 'textarea'
+            ],
             'kiosko_footer_ayuda' => [
                 'valor' => '¿Problemas para ingresar? Contacta a recepción',
                 'descripcion' => 'Mensaje de ayuda en el footer del kiosko',
