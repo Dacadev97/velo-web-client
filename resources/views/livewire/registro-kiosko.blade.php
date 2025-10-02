@@ -78,6 +78,8 @@
                                     id="documento"
                                     wire:model="documento"
                                     wire:keydown.enter="registrarIngreso"
+                                    inputmode="numeric"
+                                    pattern="[0-9]*"
                                     class="w-full px-2 sm:px-3 md:px-4 py-1 sm:py-2 md:py-3 text-sm sm:text-base md:text-lg border-2 border-gray-300 rounded-lg sm:rounded-xl focus:ring-4 focus:ring-[#0889ff] focus:border-[#0889ff] text-center font-mono bg-gray-50 transition-all duration-300 hover:bg-white"
                                     placeholder="12345678"
                                     autofocus
@@ -316,6 +318,8 @@
                                 type="text" 
                                 id="documentoOcasional"
                                 wire:model="documentoOcasional"
+                                inputmode="numeric"
+                                pattern="[0-9]*"
                                 class="w-full px-2 sm:px-3 md:px-4 lg:px-6 py-2 sm:py-3 md:py-4 lg:py-5 border-2 border-gray-300 rounded-lg sm:rounded-xl focus:ring-4 focus:ring-orange-500 focus:border-orange-500 text-center font-mono text-xs sm:text-sm md:text-base lg:text-lg transition-all duration-300"
                                 placeholder="12345678 (opcional)"
                             >
